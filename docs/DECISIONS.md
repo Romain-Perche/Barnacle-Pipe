@@ -164,3 +164,4 @@ Only choices people made: how the code works is in the wiki (`openwiki/`), how t
 - References holds every Message-ID of the conversation up to the answered email, oldest first, folded over several lines rather than cut (SF-130)
 - "Email sent to …" also shows on the conversation page after a reply or forward sent from it (SF-130)
 - The box opened from a conversation page offers the files of its "← <RECORD>" record only while the user can see that record and it is not archived; otherwise files from the computer only (SF-130)
+- The deal page's stage bar runs full width above the two columns, so the stages are not squeezed; the value and linked people stay in the left column (SF-133, changes SF-127 US7 scenario 1)
