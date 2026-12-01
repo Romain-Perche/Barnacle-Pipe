@@ -57,7 +57,9 @@ dl{margin:0}dt{font-family:var(--mono);font-size:8px;letter-spacing:.2em;text-tr
 .tools .sp{margin-left:auto;font-family:var(--mono);font-size:8px}
 .foot{font-size:9px;color:var(--muted);padding:0 10px 8px}
 /* A: docked column */
-.withdock{display:grid;grid-template-columns:minmax(0,1fr) 270px;height:100%}
+.withdock{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:100%}
+.ft{display:flex;justify-content:space-between;padding:4px 0;border-bottom:.5px solid var(--list);font-size:11px}
+.ft .when{white-space:nowrap}
 .withdock .main{border-right:.5px solid var(--line)}
 .dock{height:100%}
 .dock .tabs{display:flex;border-bottom:.5px solid var(--line)}
@@ -91,11 +93,14 @@ dl{margin:0}dt{font-family:var(--mono);font-size:8px;letter-spacing:.2em;text-tr
    <div class="cols">
     <div><div class="sect"><span><span class="c">//</span> DETAILS</span></div><dl><dt>Email addresses</dt><dd>robin.leftfake@example.com</dd><dt>Organisation</dt><dd>Fakeco Ltd</dd><dt>Owner</dt><dd>Alan Fake</dd><dt>Last contacted</dt><dd>27 Nov 2026</dd></dl></div>
     <div><div class="notein">Add a note…</div>
-     <div class="sect"><span><span class="c">//</span> TIMELINE</span></div>
+     <div class="sect"><span><span class="c">//</span> NEXT ACTIVITIES</span><span class="btn">[ SCHEDULE ]</span></div>
+     <div class="ft"><span>☐ Call · Fake follow-up call</span><span class="when">Mon 7 Dec · 10:00</span></div>
+     <div class="sect" style="margin-top:8px"><span><span class="c">//</span> FILES</span><span class="btn">[ ADD FILE ]</span></div>
+     <div class="ft"><span>proposal.pdf · PDF</span><span class="when">1.2 MB</span></div>
+     <div class="sect" style="margin-top:8px"><span><span class="c">//</span> TIMELINE</span></div>
      <div class="day"><span class="c">//</span> 27 NOV 2026</div>
      <div class="ent"><span class="kd email">EMAIL</span><div><b>Ada Fake</b> · Fake proposal<div class="eb">Hi Robin, here is the proposal…</div><div class="mini"><span class="btn">[ REPLY ]</span><span class="btn">[ REPLY ALL ]</span><span class="btn">[ FORWARD ]</span></div></div><span class="when">14:05</span></div>
-     <div class="ent"><span class="kd note">NOTE</span><div><b>Ada Fake</b><div class="nb">Call booked for Monday.</div></div><span class="when">09:12</span></div>
-    </div>
+         </div>
    </div>
   </div>
   <aside class="mail dock">
@@ -109,7 +114,7 @@ dl{margin:0}dt{font-family:var(--mono);font-size:8px;letter-spacing:.2em;text-tr
   </aside>
  </div>
 </div>
-<p class="good"><b>GOOD FOR:</b> the email form is always beside the record, nothing covers the page; ⇥ folds it to a thin strip.</p>
+<p class="good"><b>CHOSEN.</b> The email form is always beside the record and nothing covers the page. The panel is wide (at least 520 px in the app). ⇥ folds it to a thin strip. The page keeps // NEXT ACTIVITIES, // FILES and // TIMELINE.</p>
 </section>
 
 <!-- B -->
