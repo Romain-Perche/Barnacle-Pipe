@@ -853,3 +853,7 @@
 3. curl -fs -o /dev/null http://localhost:3000/sign-in
 4. test -s .factory/schemas/gmail-api.json && test -s .factory/schemas/pubsub-api.json
 5. test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/cron/gmail)" = 401
+
+## SF-135 (docked email panel)
+- AI review scripts: `.factory/run/scenarios-sf135-{2,3,5,6}.js` (send, fold, leave guard, chips; reply/forward/conversation/narrow; archived, gmail states, drawer).
+  Data: `psql crm_dev -f .factory/run/sf129-setup.sql`, `update persons set private=false where id=34`. Panel selector: `aside.emailpanel`.
