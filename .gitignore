@@ -1,4 +1,3 @@
-.specify/feature.json
 node_modules/
 .next/
 next-env.d.ts

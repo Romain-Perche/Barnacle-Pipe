@@ -1,16 +1,12 @@
 ---
 type: workflow
-title: Development process (Spec Kit and factory)
-description: How features of the CRM are specified, planned, built and documented — one Linear issue per feature, Spec Kit specs under specs/, the agent skills in .claude/skills, the decision log, and the factory's generated data flow, SBOM and wiki.
-tags: [process, spec-kit, factory, documentation]
+title: Development process (factory)
+description: How features of the CRM are specified, planned, built and documented — one Linear issue per feature, the factory's specs under specs/, the agent skills in .claude/skills, the decision log, and the factory's generated data flow, SBOM and wiki.
+tags: [process, factory, documentation]
 verified:
   - by: openwiki/0.9.0
     at: 2026-11-19T12:52:49.147Z
 sources:
-  - id: openwiki-source-bff475d8fa855e3592cfedc2
-    resource: repo://.specify/memory/constitution.md
-  - id: openwiki-source-07a9298853095c847d0d8df0
-    resource: repo://.specify/workflows/speckit/workflow.yml
   - id: openwiki-source-8cc00b595f36ac50faf3d2e8
     resource: repo://docs/DECISIONS.md
   - id: openwiki-source-e214f9dfec2737b8e906eb69
@@ -20,7 +16,7 @@ sources:
 generated: { by: "claude-code", at: "2026-11-19T12:52:49.147Z" }
 ---
 
-# Development process (Spec Kit and factory)
+# Development process (factory)
 
 The CRM is built in steps, one Linear issue per feature (e.g. `SF-80`, the app skeleton), by an AI
 "software factory" with people approving key decisions. Branches are named after the issue
@@ -28,9 +24,9 @@ The CRM is built in steps, one Linear issue per feature (e.g. `SF-80`, the app s
 
 ## Spec-driven development
 
-The repo uses GitHub Spec Kit (`.specify/`). Its workflow
-`.specify/workflows/speckit/workflow.yml` runs **specify → review → plan → review → tasks → implement**.
-Each feature gets a folder under `specs/<branch-name>/` with:
+The factory's Specify step writes the spec, and its Plan step writes the plan and the tasks, which a
+person reviews before Build (except for easy tasks). The repo has no Spec Kit setup. Each feature gets a
+folder under `specs/<branch-name>/` with:
 
 | File | Contents |
 |---|---|
@@ -41,15 +37,14 @@ Each feature gets a folder under `specs/<branch-name>/` with:
 | `checklists/`, `quickstart.md`, `design-options.html`, `dependencies.json` | Quality checklist, manual walk-through, UI design options shown to people, dependency choices. |
 
 Code and tests cite these ids (`// covers FR-003, US1 scenario 2`), so a requirement can be traced to
-its tests. `.specify/memory/constitution.md` is still the unfilled Spec Kit template.
+its tests. Older features also have files that earlier versions of the factory wrote (`research.md`,
+`data-model.md`, `contracts/`, `checklists/`, `quickstart.md`).
 
 ## Agent skills
 
-`.claude/skills/` holds the skills the factory's agents use: the `speckit-*` commands (specify,
-clarify, plan, tasks, analyze, implement, checklist, converge, git helpers), `plan-review` (shows a
-person the plan and its open decisions), `plan-fix` (plans a fix after a failed review), `test-recipe`
-(maintains `.factory/test-env.md` and `.factory/run/`, see [Testing](../testing/testing.md)),
-`visual-briefing`, `ponytail` and `openwiki`.
+`.claude/skills/` holds the skills the factory installs: `visual-briefing` and `ponytail`. `test-recipe`
+and `fast-tests` are left from an earlier factory version: the factory now keeps those rules in its own
+prompts (the test recipe is `.factory/test-env.md` with `.factory/run/`, see [Testing](../testing/testing.md)).
 
 ## Where knowledge lives
 
@@ -65,5 +60,5 @@ person the plan and its open decisions), `plan-fix` (plans a fix after a failed 
 ## Pipeline
 
 For each issue: specify and plan (with human review), build with tests, AI review and security review
-(with fix rounds planned through `plan-fix`), then update docs (data flow model, wiki, SBOM) before the
+(with fix rounds planned by the factory's Plan step), then update docs (data flow model, wiki, SBOM) before the
 pull request is merged.
