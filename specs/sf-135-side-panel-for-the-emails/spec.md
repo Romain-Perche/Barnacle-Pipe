@@ -23,6 +23,9 @@
 - Q: Leaving the page with something typed: which leaves ask? → A: A hard leave (reload, closing the tab, typing another
   address) through the browser's own confirmation, and a click on a link to another page of the app through a
   confirmation with the same meaning; the browser's back button is not guarded (decided by the factory, to confirm)
+- Q: With the panel open on a 1,440 px window the timeline column is too narrow: how to fix it? → A: A, stack the
+  record's two columns by the room left beside the panel (not by the window width) and let an email's buttons wrap to a
+  second line; folded, the two columns come back; the panel keeps its 520 px minimum (alexis@barnacle.ai)
 
 ## Why
 

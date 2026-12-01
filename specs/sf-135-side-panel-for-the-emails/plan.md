@@ -125,6 +125,8 @@ sticky panel. The panel itself is right: the spec asks for at least 520 px.
    is folded and plenty of room is left, and it breaks again if the panel's clamp changes.
 3. Narrow the panel. This goes against FR-001a and US1 scenario 2 (at least 520 px at 1,440 px).
 
+**Chosen**: option 1 (answer "A", alexis@barnacle.ai, 2026-12-01).
+
 **Fix (option 1)**, only in `src/app/globals.css`:
 - `.withpanel > .pagecol { padding: 32px 40px; min-width: 0; container-type: inline-size; container-name: pagecol; }`
   (`inline-size` only, so the height still follows the content).
