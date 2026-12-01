@@ -166,6 +166,10 @@ The form tells the user why they cannot send, in the same place.
   it." and goes back to a new empty email on [ DISCARD ].
 - **A narrow window** (under 1,280 px wide): the panel still shows on the right; the record's two columns show one
   above the other at its left; nothing covers // DETAILS or // TIMELINE, and ⇥ folds the panel.
+- **The panel open on a 1,440 px window** (also wider ones, until the page at the left of the panel has room for two
+  readable columns): the record's two columns show one above the other at the left of the panel; an EMAIL entry's
+  subject and preview read on full lines (never one character per line), and its [ REPLY ], [ REPLY ALL ] and
+  [ FORWARD ] are all at the left of the panel and can be pressed. Folded, the same page shows its two columns side by side.
 - **Old addresses** (`?email=new`, `?email=reply-<id>` …, from bookmarks or notifications): they open the page with the
   panel unfolded and ready for that new email or reply.
 - **The board's deal drawer of an archived deal**: no [ WRITE EMAIL ] shows in the drawer (as today).

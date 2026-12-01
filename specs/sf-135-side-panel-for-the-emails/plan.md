@@ -100,3 +100,49 @@ panel.
 14. **Docs**: `docs/DECISIONS.md` one line: the email form is a docked, foldable panel, not a box; the drawer links to the deal page;
     the preference is per user in `users.email_panel_folded`. `AGENTS.md` layout paragraph for SF-129/130 UI updated to the new file names.
 15. **Seed/fake**: nothing (Ada Fake's fake Gmail and the "Fake proposal" conversation already exist).
+
+## Fix round 1
+
+**Problem** (AI review, code review): on a 1,440 px window with the panel open, the record page's right column (note box,
+// NEXT ACTIVITIES, // FILES, // TIMELINE) is about 220 px wide. EMAIL entries wrap one character per line, and
+[ REPLY ALL ] / [ FORWARD ] / [ SCHEDULE ACTIVITY ] end up under the panel, so they cannot be pressed (US1 scenario 2 and
+US3 scenarios 1 and 4 fail).
+
+**Cause**: the page column is 1,440 − 220 (sidebar) − 547 (panel) − 80 (padding) = 593 px. `.recordcols` keeps two columns
+there, because the only rule that stacks them inside the panel layout is `@media (max-width: 1279px)`, which looks at the
+**window** and not at the room the page column has. The grid gives the details column its full 380 px first, leaving the
+timeline column about 180 px. Inside it, `.eh` (an email's top line) is a non-wrapping flex row whose `.acts.mini` buttons
+have `flex-shrink: 0`. So the text squeezes to one character and the buttons spill past the column's right edge, under the
+sticky panel. The panel itself is right: the spec asks for at least 520 px.
+
+**Options**
+1. **(recommended) Stack the columns based on the page column's own width.** Make `.withpanel > .pagecol` a size container
+   and stack `.recordcols` with an `@container` rule when that column is narrower than 900 px of content. Also let
+   `.eh` wrap so its buttons can never push out of the column. This works whether the panel is folded or open, and for any
+   panel width from the clamp. Open at 1,440 px gives one stacked column about 593 px wide. Folded at 1,440 px gives 1,096 px, so two
+   columns with the timeline about 684 px.
+2. Raise the window media query (for example to `max-width: 1799px`). This is simple, but it also stacks the columns when the panel
+   is folded and plenty of room is left, and it breaks again if the panel's clamp changes.
+3. Narrow the panel. This goes against FR-001a and US1 scenario 2 (at least 520 px at 1,440 px).
+
+**Fix (option 1)**, only in `src/app/globals.css`:
+- `.withpanel > .pagecol { padding: 32px 40px; min-width: 0; container-type: inline-size; container-name: pagecol; }`
+  (`inline-size` only, so the height still follows the content).
+- Replace `@media (max-width: 1279px) { .withpanel .recordcols { grid-template-columns: 1fr; } }` with
+  `@container pagecol (max-width: 899px) { .recordcols { grid-template-columns: 1fr; } }`. The 900 px is 280 px details + 32 px
+  gap + the timeline's grid (72 px tag + 12 + text + 12 + buttons) needing about 500 px to read on full lines. Keep the
+  `@media (max-width: 1000px)` rule for pages without the panel.
+- `.eh { …; flex-wrap: wrap; }` and `.eh > :first-child { min-width: 0; flex: 1 1 200px; }`, so when the line is short the
+  buttons drop under the subject instead of squeezing it or spilling out.
+- `.withpanel > .pagecol { overflow-x: clip; }`, a safety net: nothing from the page column is ever drawn under the panel.
+  It is `clip`, not `hidden`, so no scroll container is created and nothing sticky inside the page breaks.
+
+No markup, server or message change: `EmailDock.tsx` already renders `<div className="pagecol">`.
+
+**Test**: a unit test reads `src/app/globals.css` (the layout can't be measured in happy-dom). It checks that
+`.withpanel > .pagecol` declares `container-type: inline-size`, that an `@container` rule of at most 899 px sets
+`.recordcols` to `grid-template-columns: 1fr`, that no `@media (max-width: 1279px)` `.withpanel .recordcols` rule is left, and
+that `.eh` has `flex-wrap: wrap`. The AI review checks the real layout through the new edge case in `spec.md`
+("The panel open on a 1,440 px window").
+
+Files: `src/app/globals.css`, `tests/unit/email-panel-layout.test.ts` (new).
