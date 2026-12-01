@@ -645,8 +645,9 @@ table.campaigns-list .acts form + a { margin-left: 14px; }
 
 /* SF-135 the email panel, design A: docked on the right of the page, always there (no dimmed layer), foldable. */
 .withpanel { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: -32px -40px; min-height: 100vh; }
-.withpanel > .pagecol { padding: 32px 40px; min-width: 0; }
-@media (max-width: 1279px) { .withpanel .recordcols { grid-template-columns: 1fr; } }
+.withpanel > .pagecol { padding: 32px 40px; min-width: 0; container-type: inline-size; container-name: pagecol; overflow-x: clip; }
+/* The record's two columns stack from the room the page column has beside the panel, not from the window. */
+@container pagecol (max-width: 899px) { .recordcols { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .withpanel { margin: -24px -16px; } .withpanel > .pagecol { padding: 24px 16px; } }
 .emailpanel { position: sticky; top: 0; height: 100vh; width: clamp(520px, 38vw, 680px); border-left: 0.5px solid var(--line);
   background: var(--paper); display: flex; flex-direction: column; overflow-y: auto; }
@@ -691,8 +692,8 @@ table.campaigns-list .acts form + a { margin-left: 14px; }
 .emailform .err { margin: 0; }
 
 /* SF-130 reply and forward, design B: small framed buttons at the right of an email's top line; the read-only quote. */
-.eh { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.eh > :first-child { min-width: 0; }
+.eh { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.eh > :first-child { min-width: 0; flex: 1 1 200px; }
 .acts.mini { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex-shrink: 0; }
 .acts.mini .btn { font-size: 10px; padding: 3px 6px; letter-spacing: 0.08em; }
 .emailform pre.quote { margin: 0; padding: 6px 0 6px 12px; border-left: 2px solid var(--line-soft); color: var(--muted);
