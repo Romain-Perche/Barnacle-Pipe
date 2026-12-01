@@ -20,6 +20,9 @@
 - Q: Where does the email form show? → A: On deal, person and organisation pages and the conversation page; the board's
   deal drawer links to the deal page with the form ready.
 - Q: Text formatting in the email? → A: Plain text, as today; the mail-program look comes from the layout only.
+- Q: Leaving the page with something typed: which leaves ask? → A: A hard leave (reload, closing the tab, typing another
+  address) through the browser's own confirmation, and a click on a link to another page of the app through a
+  confirmation with the same meaning; the browser's back button is not guarded (decided by the factory, to confirm)
 
 ## Why
 
