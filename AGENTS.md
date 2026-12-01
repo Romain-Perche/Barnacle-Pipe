@@ -221,10 +221,14 @@ OAuth code flow and database sessions.
   bytes before any Google call, and without a thread sends through the upload endpoint (`sendRawUpload`, `message/rfc822`, 40 s).
   `files/storage.ts` `readObject(path, size)` (30 s). Tables `email_sends`, `email_uploads` (migration 0021). The sent email is an
   SF-118 message processed by SF-127 (timeline entry, links, Last contacted): no timeline code of its own. Consent is never read.
-  UI: `records/RecordTimeline.tsx` `emailBase` (SF-130; `${emailBase}new` is `[ WRITE EMAIL ]` in the // TIMELINE heading, not when archived; the board's
-  drawer too), `records/EmailOverlay.tsx` (`?email=new` → the box), `records/EmailBox.tsx` (client: the right side panel,
-  design B; uploads through `AddFiles.tsx`'s `put`), `records/email-actions.ts` (`startEmailUpload`, `sendEmailFromRecord`:
-  flash `email_sent`, then the box goes to `back`). The four pages that hold the box export `maxDuration = 60`. Fake data:
+  UI (SF-135 replaced the dimmed-page box by a docked panel, design A): `records/EmailDock.tsx` (server: wraps a deal, person,
+  organisation or conversation page in `.withpanel`; reads Gmail state, the fresh box, the `?email=` box and the folded choice; no panel
+  with Gmail off or on an archived / hidden record), `records/EmailPanel.tsx` (client shell: state kept across refreshes, fold,
+  a new ask, "Discard the email you are writing?", leave guard, a new empty email after a send), `records/EmailForm.tsx` (client: the
+  mail-program form, uploads through `AddFiles.tsx`'s `put`), `src/server/emails/panel-rules.ts` (pure: `isDirty`, `dockMode`),
+  `panel-pref.ts` (`users.email_panel_folded`, migration 0023; action `setEmailPanelFoldedAction`). `records/RecordTimeline.tsx`
+  `emailBase` keeps the reply buttons; `[ WRITE EMAIL ]` (`writeEmail`) shows only in the board's drawer, linking to `/deals/<id>?email=new`.
+  `records/email-actions.ts` (`startEmailUpload`, `sendEmailFromRecord`: flash `email_sent`). The four pages that hold the panel export `maxDuration = 60`. Fake data:
   `src/seed/sent-emails.ts` (fixed send key).
 - SF-130 reply and forward: `src/server/emails/reply-rules.ts` (pure and client-safe: `parseEmailParam` (`?email=new` /
   `reply-<id>` / `reply-all-<id>` / `forward-<id>`), `prefill` (To / Cc per mode, own address compared lower-cased),
@@ -244,8 +248,8 @@ OAuth code flow and database sessions.
   (`uploadType=multipart`, JSON `{ threadId }` + `message/rfc822`). The fake Gmail answers it, keeps `inReplyTo` / `references` in
   `sentMessages`, has `failAttachments`; `/dev/fake-gmail` lists each message's thread, In-Reply-To and References. UI:
   `records/ReplyButtons.tsx` (server: the three buttons, the Settings link, or nothing), the `.eh` row of `EmailEntry.tsx` and
-  `emails/EmailBody.tsx`, `EmailOverlay.tsx` reply modes (target nullable), `EmailBox.tsx` reply view (`pre.quote`, forwarded
-  chips, `sendEmailReply` in `email-actions.ts`); the conversation page reads the flash, opens the box and exports
+  `emails/EmailBody.tsx`, `EmailDock.tsx` reply modes (target nullable), `EmailForm.tsx` reply view (`pre.quote`, forwarded
+  chips, `sendEmailReply` in `email-actions.ts`); the conversation page reads the flash, docks the panel and exports
   `maxDuration = 60`. Fake data: one reply by Ada Fake in "Fake proposal" (`SEED_REPLY_KEY`).
 - `src/app/(app)/emails/` (SF-127) — the conversation page `[id]/page.tsx` (design B: `← <RECORD>`, // LINKED TO
   `LinkedTo.tsx` with `?link=deal|person|organisation` forms, // EMAILS · OLDEST FIRST `EmailBody.tsx` as plain text,

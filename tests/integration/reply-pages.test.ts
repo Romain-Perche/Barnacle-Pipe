@@ -79,14 +79,15 @@ describe("US1 scenario 8: the buttons", () => {
       expect(out).toMatch(/<div class="eh"><div class="emailhead">Ana Example → ada@barnacle\.ai<\/div><span class="acts mini"><a class="btn"/);
     }
   });
-  it("in the board's drawer, keeping the drawer open; ?email=reply- opens the box over it, back to the drawer", async () => {
+  // covers SF-135 FR-012: the drawer's reply buttons go to the deal page, where the panel is; the board holds no form.
+  it("in the board's drawer, the buttons link to the deal page; the board shows no email form", async () => {
     const [p] = await sql<{ id: number }[]>`select id::int as id from pipelines`;
-    const base = `/deals?pipeline=${p.id}&open=${w.pilot}&email=`;
+    const base = `/deals/${w.pilot}?email=`;
     const out = await e.html(await DealsPage({ searchParams: Promise.resolve({ pipeline: String(p.id), open: String(w.pilot) }) }));
     for (const b of buttons(base, two.id)) expect(out).toContain(b);
-    const panel = await e.html(await DealsPage({ searchParams: Promise.resolve({ pipeline: String(p.id), open: String(w.pilot), email: `reply-${two.id}` }) }));
-    expect(panel).toContain("// REPLY · Re: Pricing");
-    expect(panel).toContain(amp(`href="/deals?pipeline=${p.id}&open=${w.pilot}">[ CANCEL ]</a>`));
+    const asked = await e.html(await DealsPage({ searchParams: Promise.resolve({ pipeline: String(p.id), open: String(w.pilot), email: `reply-${two.id}` }) }));
+    expect(asked).not.toContain("// REPLY · Re: Pricing");
+    expect(asked).not.toContain("emailpanel");
   });
   it("on every email of the conversation page, with ?from= kept", async () => {
     const out = await e.html(await ConversationPage(props(one.conversation_id)));
@@ -110,24 +111,25 @@ describe("US1 scenario 1, FR-003, FR-008: ?email=reply-<id> opens the box", () =
     const out = await e.html(await DealPage(props(w.pilot, { email: `reply-${one.id}` })));
     expect(out).toContain('aria-label="Reply"');
     expect(out).toContain("// REPLY · Pricing");
+    expect(out).toContain('class="withpanel"');
+    expect(out).not.toContain("overlay");
     expect(out).toContain(`<span class="muted">${e.ADA}</span>`);
     expect(out).toContain('<span class="chip" title="ana@example.test">Ana Example<button');
     expect(out).toContain('value="Re: Pricing"');
     expect(out).toContain(`<pre class="quote" aria-label="Quoted below your text">${e.escaped("On 20 Nov 2026 at 10:00, Ana Example <ana@example.test> wrote:\n> Hello,\n>\n> The price is 10.")}</pre>`);
     expect(out).toContain("Sent from your Gmail, in this conversation.");
-    expect(out).toContain("[ ATTACH FROM COMPUTER ]");
+    expect(out).toContain("From your computer");
     expect(out).toContain("[ SEND ]</button>");
-    expect(out).toContain(`href="/deals/${w.pilot}">[ CANCEL ]</a>`);
+    expect(out).toContain("[ DISCARD ]");
   });
-  it("on the conversation page: the box goes back to the conversation; no record: no record files", async () => {
+  it("on the conversation page: the panel; no record: no record files", async () => {
     const out = await e.html(await ConversationPage(props(one.conversation_id, { email: `forward-${one.id}` })));
     expect(out).toContain("// FORWARD · Pricing");
     expect(out).toContain('value="Fwd: Pricing"');
-    expect(out).toContain(`href="/emails/${one.conversation_id}">[ CANCEL ]</a>`);
-    expect(out).not.toContain("FILE ▾");
+    expect(out).toContain("[ DISCARD ]");
+    expect(out).not.toContain("From this deal");
     const withFrom = await e.html(await ConversationPage(props(one.conversation_id, { from: `deal-${w.pilot}`, email: `reply-all-${one.id}` })));
     expect(withFrom).toContain("// REPLY ALL · Pricing");
-    expect(withFrom).toContain(amp(`href="/emails/${one.conversation_id}?from=deal-${w.pilot}">[ CANCEL ]</a>`));
     expect((await replyBox(w.ada, { mode: "reply", messageId: one.id }, { kind: "deal", id: w.pilot })).record).toMatchObject({ kind: "deal", id: w.pilot });
   });
   it("a hidden or missing email: the box with 'This conversation doesn't exist or you can't see it.' and no [ SEND ]", async () => {
@@ -138,9 +140,9 @@ describe("US1 scenario 1, FR-003, FR-008: ?email=reply-<id> opens the box", () =
       expect(out).toContain("This conversation doesn&#x27;t exist or you can&#x27;t see it.");
       expect(out).not.toContain("[ SEND ]");
       expect(out).not.toContain("Secret");
-      expect(out).toContain(`href="/deals/${w.pilot}">[ CLOSE ]</a>`);
+      expect(out).toContain("[ DISCARD ]");
     }
-    expect(await e.html(await DealPage(props(w.pilot, { email: `reply-x` })))).not.toContain("[ CLOSE ]");
+    expect(await e.html(await DealPage(props(w.pilot, { email: `reply-x` })))).not.toContain("This conversation doesn");
   });
 });
 

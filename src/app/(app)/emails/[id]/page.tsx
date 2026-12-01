@@ -13,7 +13,7 @@ import { fromRecordName, getConversation, linkChoices } from "@/server/emails/co
 import { replyState } from "@/server/emails/reply";
 import { readFlash } from "@/server/records/flash";
 import type { Target } from "@/server/records/timeline";
-import { EmailOverlay } from "../../records/EmailOverlay";
+import { EmailDock } from "../../records/EmailDock";
 import { fromParam, parseFrom, parseLinkKind } from "@/server/emails/rules";
 import { messages, templates } from "@/server/messages";
 import { parseId, type Params } from "@/server/records/list-query";
@@ -60,6 +60,7 @@ export default async function ConversationPage({ params, searchParams }: Props) 
     from && fromRecord && !fromRecord.archived ? (from.kind === "deal" ? { dealId: from.id } : from.kind === "person" ? { personId: from.id } : { organisationId: from.id }) : null;
 
   return (
+    <EmailDock viewerId={user.id} target={target} email={first(query, "email")} back={here} recordPage={false}>
     <>
       {from && backName !== null && (
         <Link className="back" href={`${PATH[from.kind]}/${from.id}`}>
@@ -105,7 +106,7 @@ export default async function ConversationPage({ params, searchParams }: Props) 
           </section>
         </div>
       </div>
-      <EmailOverlay viewerId={user.id} target={target} email={first(query, "email")} back={here} />
     </>
+    </EmailDock>
   );
 }

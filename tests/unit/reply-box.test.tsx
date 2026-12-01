@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // covers SF-130 US1 scenario 1, US4 scenarios 1, 3 and 6, FR-003, FR-006, FR-008, FR-009, FR-019, SC-006 (T015, T041):
-// the real EmailBox with a reply: the heading, To named from the CRM (the address in `title`), Subject prefilled, an
+// the real EmailForm with a reply: the heading, To named from the CRM (the address in `title`), Subject prefilled, an
 // empty text, the quote read-only as text under it, [ CANCEL ] back; a refusal keeps everything; a forward shows its
 // attachments as removable chips counted in the 25 MB, and [ SEND ] calls nothing while over the limit.
 import { act } from "react";
@@ -31,7 +31,7 @@ vi.mock("@/app/(app)/records/email-actions", () => ({
 }));
 vi.mock("@/app/(app)/records/file-actions", () => ({ finishFileUpload: vi.fn(), startFileUpload: vi.fn() }));
 
-const { EmailBox } = await import("@/app/(app)/records/EmailBox");
+const { EmailForm } = await import("@/app/(app)/records/EmailForm");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -73,7 +73,7 @@ afterEach(() => {
   host.remove();
 });
 
-const show = (box: Box) => act(() => root.render(<EmailBox box={box} back="/emails/4" />));
+const show = (box: Box) => act(() => root.render(<EmailForm box={box} onSent={() => {}} onDiscard={() => {}} onDirty={() => {}} />));
 function type(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
   const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   act(() => {
@@ -90,8 +90,8 @@ const chips = () => [...host.querySelectorAll(".attachlist .chip")].map((c) => c
 describe("the reply box", () => {
   it("heading, To named with the address in title, Subject, an empty text, the quote as a read-only text node, [ CANCEL ] back", () => {
     show(reply);
-    expect(host.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("Reply");
-    expect(host.querySelector(".hd span")?.textContent).toBe("// REPLY · Pricing");
+    expect(host.querySelector(".emailbody")?.getAttribute("aria-label")).toBe("Reply");
+    expect(host.querySelector(".hd")?.textContent).toBe("// REPLY · Pricing");
     const to = host.querySelector<HTMLElement>(".chips .chip")!;
     expect(to.firstChild?.textContent).toBe("Ana Fake");
     expect(to.title).toBe("ana@example.test");
@@ -100,9 +100,9 @@ describe("the reply box", () => {
     const pre = host.querySelector("pre.quote")!;
     expect(pre.textContent).toBe(QUOTE);
     expect(pre.querySelector("b")).toBeNull();
-    expect(host.textContent).toContain(messages.reply_quote_label);
+    expect(pre.getAttribute("aria-label")).toBe(messages.reply_quote_label);
     expect(host.textContent).toContain(messages.reply_footer);
-    expect([...host.querySelectorAll("a")].find((a) => a.textContent === messages.compose_cancel)?.getAttribute("href")).toBe("/emails/4");
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent === messages.compose_discard)).toBe(true);
     expect(host.textContent).not.toContain("FILE ▾");
   });
   it("sends mode, message id, no record, the typed text (never the quote); a refusal keeps everything", async () => {
@@ -110,17 +110,17 @@ describe("the reply box", () => {
     type(host.querySelector<HTMLTextAreaElement>("#email-text")!, "Thanks Ana");
     await submit();
     expect(sent.calls).toEqual([
-      expect.objectContaining({ mode: "reply", messageId: 12, record: null, to: ["ana@example.test"], cc: [], subject: "Re: Pricing", text: "Thanks Ana", forwardIds: [], back: "/emails/4" }),
+      expect.objectContaining({ mode: "reply", messageId: 12, record: null, to: ["ana@example.test"], cc: [], subject: "Re: Pricing", text: "Thanks Ana", forwardIds: [] }),
     ]);
     expect(JSON.stringify(sent.calls[0])).not.toContain("wrote:");
     expect(host.querySelector<HTMLTextAreaElement>("#email-text")!.value).toBe("Thanks Ana");
     expect(host.textContent).toContain(messages.compose_send_failed);
   });
-  it("missing: the message and [ CLOSE ] only", () => {
+  it("missing: the message and [ DISCARD ] only", () => {
     show({ ...reply, reply: null, to: [], missing: true });
     expect(host.textContent).toContain(messages.email_not_found);
     expect(host.querySelector("form")).toBeNull();
-    expect(host.textContent).toContain(messages.compose_close);
+    expect(host.textContent).toContain(messages.compose_discard);
   });
 });
 
@@ -129,7 +129,7 @@ describe("the forward box", () => {
     show(forward);
     expect(chips()).toEqual([`${messages.reply_forwarded_label} quote.pdf · 2 MB×`, `${messages.reply_forwarded_label} plan.png · 300 KB×`]);
     expect(host.textContent).toContain("2.3 MB of 25 MB");
-    expect(host.textContent).toContain("[ ATTACH A DEAL FILE ▾ ]");
+    expect(host.textContent).toContain("From this deal");
     act(() => host.querySelector<HTMLButtonElement>('button[aria-label="Remove plan.png"]')!.click());
     expect(chips()).toEqual([`${messages.reply_forwarded_label} quote.pdf · 2 MB×`]);
     expect(host.textContent).toContain("2 MB of 25 MB");

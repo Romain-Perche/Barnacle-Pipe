@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { messages, templates } from "@/server/messages";
 
-const sources = ["src/server/emails/compose.ts", "src/server/emails/compose-rules.ts", "src/app/(app)/records/EmailBox.tsx", "src/app/(app)/records/email-actions.ts"];
+const sources = ["src/server/emails/compose.ts", "src/server/emails/compose-rules.ts", "src/app/(app)/records/EmailForm.tsx", "src/app/(app)/records/email-actions.ts"];
 
 describe("SF-129 messages", () => {
   it("every compose_* code in the code exists in messages or templates", () => {

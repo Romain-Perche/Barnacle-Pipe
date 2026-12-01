@@ -56,48 +56,73 @@ afterAll(async () => {
 const props = (id: number, q: Record<string, string> = {}) => ({ params: Promise.resolve({ id: String(id) }), searchParams: Promise.resolve(q) });
 const amp = (s: string) => s.replaceAll("&", "&amp;");
 
-describe("[ WRITE EMAIL ]", () => {
-  it("in the // TIMELINE heading of the deal, person and organisation pages", async () => {
-    expect(await e.html(await DealPage(props(w.pilot)))).toContain(`href="/deals/${w.pilot}?email=new">[ WRITE EMAIL ]</a>`);
-    expect(await e.html(await PersonPage(props(w.ana)))).toContain(`href="/people/${w.ana}?email=new">[ WRITE EMAIL ]</a>`);
-    expect(await e.html(await OrganisationPage(props(w.exampleLtd)))).toContain(`href="/organisations/${w.exampleLtd}?email=new">[ WRITE EMAIL ]</a>`);
+describe("the panel (SF-135 replaced the box)", () => {
+  // covers SF-129 FR-001, FR-002 through SF-135 FR-001, FR-002: the form is on the page itself, no [ WRITE EMAIL ] in the heading
+  it("deal, person and organisation pages dock the panel; no [ WRITE EMAIL ] in the // TIMELINE heading", async () => {
+    for (const out of [
+      await e.html(await DealPage(props(w.pilot))),
+      await e.html(await PersonPage(props(w.ana))),
+      await e.html(await OrganisationPage(props(w.exampleLtd))),
+    ]) {
+      expect(out).toContain('class="withpanel"');
+      expect(out).toContain("// NEW EMAIL");
+      expect(out).not.toContain("[ WRITE EMAIL ]");
+      expect(out).not.toContain('class="overlay');
+    }
   });
-  it("in the board's drawer, keeping the drawer open", async () => {
-    const [p] = await sql<{ id: number }[]>`select id::int as id from pipelines`;
-    const out = await e.html(await DealsPage({ searchParams: Promise.resolve({ pipeline: String(p.id), open: String(w.pilot) }) }));
-    expect(out).toContain(amp(`href="/deals?pipeline=${p.id}&open=${w.pilot}&email=new">[ WRITE EMAIL ]</a>`));
-    const panel = await e.html(await DealsPage({ searchParams: Promise.resolve({ pipeline: String(p.id), open: String(w.pilot), email: "new" }) }));
-    expect(panel).toContain("// NEW EMAIL · EXAMPLE LTD – PILOT");
-    expect(panel).toContain(amp(`href="/deals?pipeline=${p.id}&open=${w.pilot}">[ CANCEL ]</a>`));
+  it("From, To filled (empty for an organisation), the hint, the footer, [ SEND ], the paperclip menu, 0 of 25 MB", async () => {
+    const out = await e.html(await DealPage(props(w.pilot)));
+    expect(out).toContain('aria-label="New email"');
+    expect(out).toContain("// NEW EMAIL<");
+    expect(out).not.toContain("EXAMPLE LTD");
+    expect(out).toContain(`<span class="muted">${e.ADA}</span>`);
+    expect(out).toMatch(/<span class="chip">ana@example\.test<button/);
+    expect(out).toContain('placeholder="Write your email…"');
+    expect(out).toContain("Sent from your Gmail. It shows on this record and on the CRM people it goes to.");
+    expect(out).toContain("From your computer");
+    expect(out).toContain("0 of 25 MB");
+    expect(out).toContain("[ SEND ]</button>");
+    expect(await e.html(await OrganisationPage(props(w.exampleLtd)))).not.toMatch(/<span class="chip">/);
   });
-  it("not on an archived record, where ?email=new opens nothing", async () => {
+  it("not on an archived record: no panel, no frame", async () => {
     await sql`update deals set archived_at = now() where id = ${w.pilot}`;
     const out = await e.html(await DealPage(props(w.pilot, { email: "new" })));
     expect(out).not.toContain("[ WRITE EMAIL ]");
     expect(out).not.toContain("NEW EMAIL");
+    expect(out).not.toContain("withpanel");
   });
-});
-
-describe("the panel", () => {
-  it("?email=new: heading, From, To filled, the fields, the footer, [ SEND ]; another value opens nothing", async () => {
-    const out = await e.html(await DealPage(props(w.pilot, { email: "new" })));
-    expect(out).toContain('aria-label="New email"');
-    expect(out).toContain("// NEW EMAIL · EXAMPLE LTD – PILOT");
-    expect(out).toContain(`<span class="muted">${e.ADA}</span>`);
-    expect(out).toMatch(/<span class="chip">ana@example\.test<button/);
-    expect(out).toContain('placeholder="Add an address"');
-    expect(out).toContain("Sent from your Gmail. It shows on this record and on the CRM people it goes to.");
-    expect(out).toContain("[ ATTACH FROM COMPUTER ]");
-    expect(out).toContain("0 MB of 25 MB");
-    expect(out).toContain("[ SEND ]</button>");
-    expect(await e.html(await DealPage(props(w.pilot, { email: "<b>x</b>" })))).not.toContain("NEW EMAIL");
+  it("another ?email= value shows nothing of it; Gmail off shows no panel", async () => {
+    const out = await e.html(await DealPage(props(w.pilot, { email: "<b>x</b>" })));
+    expect(out).toContain("// NEW EMAIL");
+    expect(out).not.toContain("&lt;b&gt;x");
+  });
+  // covers SF-135 FR-010, US4 scenario 3
+  it("Gmail off: no panel and no frame", async () => {
+    vi.stubEnv("GMAIL_TOKEN_KEY", "");
+    const out = await e.html(await DealPage(props(w.pilot)));
+    expect(out).not.toContain("withpanel");
+    expect(out).not.toContain("emailpanel");
   });
   it("without a working Gmail: the message and [ GO TO SETTINGS ], no fields", async () => {
     await sql`update gmail_connections set state = 'needs_reconnect' where id = ${w.adaConn}`;
-    const out = await e.html(await PersonPage(props(w.ana, { email: "new" })));
+    const out = await e.html(await PersonPage(props(w.ana)));
     expect(out).toContain("Reconnect your Gmail in Settings to send email from the CRM.");
     expect(out).toContain('href="/settings">[ GO TO SETTINGS ]</a>');
     expect(out).not.toContain("[ SEND ]");
+  });
+});
+
+describe("the board's drawer", () => {
+  // covers SF-135 FR-012, US1 scenario 8
+  it("[ WRITE EMAIL ] links to the deal page; no form on the board; none for an archived deal", async () => {
+    const [p] = await sql<{ id: number }[]>`select id::int as id from pipelines`;
+    const q = { pipeline: String(p.id), open: String(w.pilot) };
+    const out = await e.html(await DealsPage({ searchParams: Promise.resolve(q) }));
+    expect(out).toContain(`href="/deals/${w.pilot}?email=new">[ WRITE EMAIL ]</a>`);
+    expect(out).not.toContain("emailpanel");
+    expect(await e.html(await DealsPage({ searchParams: Promise.resolve({ ...q, email: "new" }) }))).not.toContain("// NEW EMAIL");
+    await sql`update deals set archived_at = now() where id = ${w.pilot}`;
+    expect(await e.html(await DealsPage({ searchParams: Promise.resolve(q) }))).not.toContain("[ WRITE EMAIL ]");
   });
 });
 

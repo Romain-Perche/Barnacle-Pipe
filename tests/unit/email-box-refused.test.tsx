@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// SF-129 fix round 2: the real EmailBox in a browser-like page. Google refusing the Gmail key at send time keeps the form
+// SF-129 fix round 2: the real EmailForm in a browser-like page. Google refusing the Gmail key at send time keeps the form
 // and everything typed, even after router.refresh() re-renders the box with the connection now read as needs_reconnect.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -25,7 +25,7 @@ vi.mock("@/app/(app)/records/email-actions", () => ({
 }));
 vi.mock("@/app/(app)/records/file-actions", () => ({ finishFileUpload: vi.fn(), startFileUpload: vi.fn() }));
 
-const { EmailBox } = await import("@/app/(app)/records/EmailBox");
+const { EmailForm } = await import("@/app/(app)/records/EmailForm");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -54,7 +54,7 @@ afterEach(() => {
 });
 
 function show(box: Box) {
-  act(() => root.render(<EmailBox box={box} back="/deals/1" />));
+  act(() => root.render(<EmailForm box={box} onSent={() => {}} onDiscard={() => {}} onDirty={() => {}} />));
 }
 
 function type(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
@@ -69,15 +69,16 @@ function buttonNamed(text: string): HTMLButtonElement | undefined {
   return [...host.querySelectorAll("button")].find((b) => b.textContent?.includes(text));
 }
 
-describe("EmailBox after Google refuses the Gmail key", () => {
+describe("EmailForm after Google refuses the Gmail key", () => {
   // covers US4 scenario 3, FR-008, SC-006
   it("keeps the addresses, subject, text and attachments after the page refresh, with the message and no [ SEND ]", async () => {
     // The real refresh re-renders the page: the server now reads the connection as needs_reconnect.
-    page.refresh = () => root.render(<EmailBox box={{ ...opened, gmail: "needs_reconnect" }} back="/deals/1" />);
+    page.refresh = () => root.render(<EmailForm box={{ ...opened, gmail: "needs_reconnect" }} onSent={() => {}} onDiscard={() => {}} onDirty={() => {}} />);
     show(opened);
     type(host.querySelector<HTMLInputElement>("#email-subject")!, "Next steps");
     type(host.querySelector<HTMLTextAreaElement>("#email-text")!, "Hi Ana");
     act(() => buttonNamed("proposal.pdf")!.click());
+    act(() => buttonNamed(messages.compose_cc)!.click());
     const cc = host.querySelector<HTMLInputElement>('input[aria-label="Cc addresses"]')!;
     type(cc, "ben@example.test");
     act(() => cc.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));

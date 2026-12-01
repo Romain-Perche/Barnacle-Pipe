@@ -165,3 +165,4 @@ Only choices people made: how the code works is in the wiki (`openwiki/`), how t
 - "Email sent to …" also shows on the conversation page after a reply or forward sent from it (SF-130)
 - The box opened from a conversation page offers the files of its "← <RECORD>" record only while the user can see that record and it is not archived; otherwise files from the computer only (SF-130)
 - The deal page's stage bar runs full width above the two columns, so the stages are not squeezed; the value and linked people stay in the left column (SF-133, changes SF-127 US7 scenario 1)
+- The email form is a docked, foldable panel on the right of the deal, person, organisation and conversation pages, not a box over a dimmed page; the board's drawer keeps [ WRITE EMAIL ] but it opens the deal page; folded or open is kept per user in `users.email_panel_folded` (SF-135, replaces SF-129's box)

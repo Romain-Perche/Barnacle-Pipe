@@ -13,7 +13,7 @@ import { NoteNotices } from "../../records/NoteNotices";
 import { RecordTimeline } from "../../records/RecordTimeline";
 import { TimelineNoteBox } from "../../records/TimelineNoteBox";
 import { FileOverlays } from "../../records/FileOverlays";
-import { EmailOverlay } from "../../records/EmailOverlay";
+import { EmailDock } from "../../records/EmailDock";
 import { readFlash } from "@/server/records/flash";
 import { FilesSection } from "../../records/FilesSection";
 import { ReferredBy } from "../../records/ReferredBy";
@@ -46,6 +46,7 @@ export default async function PersonPage({ params, searchParams }: Props) {
   const flash = await readFlash(["email_sent"]);
 
   return (
+    <EmailDock viewerId={user.id} target={{ personId: id }} email={first(query, "email")} back={href} recordPage={true}>
     <>
       <RecordHeader
         kind="PERSON"
@@ -193,7 +194,6 @@ export default async function PersonPage({ params, searchParams }: Props) {
         back={href}
         query={{ activity: first(query, "activity"), followup: first(query, "followup"), deleteActivity: first(query, "delete-activity") }}
       />
-      <EmailOverlay viewerId={user.id} target={{ personId: id }} email={first(query, "email")} back={href} />
       <FileOverlays
         viewerId={user.id}
         target={{ personId: id }}
@@ -202,5 +202,6 @@ export default async function PersonPage({ params, searchParams }: Props) {
         query={{ file: first(query, "file"), deleteFile: first(query, "delete-file") }}
       />
     </>
+    </EmailDock>
   );
 }

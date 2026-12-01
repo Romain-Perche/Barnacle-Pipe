@@ -9,6 +9,7 @@ import { isSafeNext } from "@/server/auth/rules";
 import { requireUser } from "@/server/auth/session";
 import { appBaseUrl } from "@/server/env";
 import * as compose from "@/server/emails/compose";
+import { setEmailPanelFolded } from "@/server/emails/panel-pref";
 import { sendReply } from "@/server/emails/reply";
 import { setFlash } from "@/server/records/flash";
 import { parseId } from "@/server/records/list-query";
@@ -93,4 +94,11 @@ export async function sendEmailReply(input: {
   await setFlash({ code: "email_sent", name: result.notice.name, count: result.notice.count });
   revalidatePath(back.split("?")[0]);
   return { status: "sent", back };
+}
+
+// SF-135: fold or unfold the email panel (kept per user).
+export async function setEmailPanelFoldedAction(folded: boolean): Promise<void> {
+  const user = await requireUser();
+  if (typeof folded !== "boolean") return;
+  await setEmailPanelFolded(user.id, folded);
 }
