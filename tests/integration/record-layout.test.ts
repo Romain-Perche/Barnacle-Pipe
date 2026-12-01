@@ -94,9 +94,10 @@ describe("US7: details on the left, timeline on the right", () => {
     expect(c.right).toContain("Org note");
     expect(c.right).toContain('class="kd email"');
   });
-  it("the deal page: stage bar, value and linked people on the left; [ EDIT ] / [ ARCHIVE ] / [ WON ] above", async () => {
+  it("the deal page: value and linked people on the left; [ EDIT ] / [ ARCHIVE ] / [ WON ] and the full-width stage bar above", async () => {
     const c = columns(await e.html(await DealPage(props(w.pilot))));
-    inOrder(c.head, ["[ WON ]", "[ EDIT ]", "[ ARCHIVE ]"]);
+    inOrder(c.head, ["[ WON ]", "[ EDIT ]", "[ ARCHIVE ]", 'class="stagebar']);
+    expect(c.left).not.toContain('class="stagebar');
     inOrder(c.left, ["Value", "DETAILS", "Main person", "Other people", "Referred by"]);
     inOrder(c.right, RIGHT);
     expect(c.right).toContain("Deal note");

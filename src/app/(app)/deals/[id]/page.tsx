@@ -5,7 +5,7 @@
 // answers "This deal doesn't exist or you can't see it." (not-found.tsx). SF-109: // NEXT ACTIVITIES above the timeline;
 // ?activity= / ?followup= / ?delete-activity= open the activity box (ActivityOverlays). SF-116: // FILES between them
 // and the timeline; ?file= / ?delete-file= open the image preview box / the delete confirmation (FileOverlays).
-// SF-127 (FR-015): the actions above two columns: the stage bar, strip and // DETAILS on the left; the note box,
+// SF-127 (FR-015): the actions and the full-width stage bar above two columns: the strip and // DETAILS on the left; the note box,
 // // NEXT ACTIVITIES, // FILES and // TIMELINE (with EMAIL entries) on the right.
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -168,10 +168,10 @@ export default async function DealPage({ params, searchParams }: { params: Promi
         )}
       </div>
 
+      <StageBar items={stageBar(seconds, deal.stage.id)} dealId={deal.id} version={deal.version} stageId={deal.stage.id} canMove={open} />
+
       <div className="recordcols">
         <div className="recordleft">
-          <StageBar items={stageBar(seconds, deal.stage.id)} dealId={deal.id} version={deal.version} stageId={deal.stage.id} canMove={open} />
-
           <dl className="strip">
             <div>
               <dt>Value</dt>
