@@ -90,7 +90,7 @@ const chips = () => [...host.querySelectorAll(".attachlist .chip")].map((c) => c
 describe("the reply box", () => {
   it("heading, To named with the address in title, Subject, an empty text, the quote as a read-only text node, [ CANCEL ] back", () => {
     show(reply);
-    expect(host.querySelector(".emailbody")?.getAttribute("aria-label")).toBe("Reply");
+    expect(host.querySelector(".panelmain")?.getAttribute("aria-label")).toBe("Reply");
     expect(host.querySelector(".hd")?.textContent).toBe("// REPLY · Pricing");
     const to = host.querySelector<HTMLElement>(".chips .chip")!;
     expect(to.firstChild?.textContent).toBe("Ana Fake");

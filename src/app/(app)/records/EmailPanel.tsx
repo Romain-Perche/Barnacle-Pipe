@@ -136,7 +136,7 @@ export function EmailPanel({ box, fresh, ask, gmail, folded: initiallyFolded, ba
         {current ? (
           <EmailForm key={formKey} box={current} onSent={sent} onDiscard={discard} onDirty={onDirty} />
         ) : gmail !== "ok" ? (
-          <div className="emailbody">
+          <div className="panelmain">
             <div className="hd">{messages.panel_heading}</div>
             <p className="notice warn" role="alert">
               {gmail === "not_connected" ? messages.compose_connect_gmail : gmail === "needs_reconnect" ? messages.compose_reconnect_gmail : messages.compose_gmail_off}
@@ -148,7 +148,7 @@ export function EmailPanel({ box, fresh, ask, gmail, folded: initiallyFolded, ba
             )}
           </div>
         ) : (
-          <div className="emailbody">
+          <div className="panelmain">
             <div className="hd">{messages.panel_heading}</div>
             <p className="muted">{messages.panel_conversation_empty}</p>
           </div>

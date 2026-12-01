@@ -218,7 +218,7 @@ export function EmailForm({ box, onSent, onDiscard, onDirty }: { box: Box; onSen
   );
 
   return (
-    <div className="emailbody" aria-label={box.reply ? "Reply" : "New email"}>
+    <div className="panelmain" aria-label={box.reply ? "Reply" : "New email"}>
       {heading}
       {box.missing && (
         <>

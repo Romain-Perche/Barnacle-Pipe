@@ -666,8 +666,9 @@ table.campaigns-list .acts form + a { margin-left: 14px; }
 .emailpanel .discardask { margin: 8px 22px; padding: 10px 12px; border: 0.5px solid var(--orange); background: var(--note); }
 .emailpanel .discardask p { margin: 0 0 8px; }
 .emailpanel .discardask .acts { display: flex; gap: 8px; }
-.emailbody { display: flex; flex-direction: column; gap: 10px; padding: 8px 22px 18px; flex: 1; min-height: 0; }
-.emailbody .hd { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.2em; overflow-wrap: anywhere; padding-bottom: 8px; }
+/* The panel's own class: a blue line on its left, no fill (not the timeline's .emailbody). */
+.panelmain { display: flex; flex-direction: column; gap: 10px; padding: 8px 22px 18px; flex: 1; min-height: 0; border-left: 3px solid var(--blue); }
+.panelmain .hd { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.2em; overflow-wrap: anywhere; padding-bottom: 8px; }
 .emailform { display: flex; flex-direction: column; margin: 0; flex: 1; min-height: 0; font-size: 14px; }
 .emailform .erow { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 8px; border-top: 0.5px solid var(--line); padding: 6px 0; min-height: 38px; }
 .emailform .erow .k { align-self: center; }
