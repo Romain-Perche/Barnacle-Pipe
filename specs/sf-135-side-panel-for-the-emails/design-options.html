@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SF-135 Side panel for the emails: design options</title>
+<style>
+:root{--paper:#faf6f1;--ink:#111827;--muted:rgba(17,24,39,.6);--blue:#2b00ff;--blue-deep:#1a0099;--orange:#ff4200;--panel:#fff;--line:rgba(0,0,0,.4);--soft:rgba(0,0,0,.1);--list:rgba(0,0,0,.08);--wash:rgba(43,0,255,.05);--note:rgba(255,66,0,.06);--dim:rgba(17,24,39,.35);
+--sans:ui-sans-serif,system-ui,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--paper:#161616;--ink:#f3f1ee;--muted:rgba(243,241,238,.6);--panel:#222;--line:rgba(255,255,255,.4);--soft:rgba(255,255,255,.14);--list:rgba(255,255,255,.08);--wash:rgba(120,100,255,.14);--note:rgba(255,66,0,.12);--blue-deep:#2000cc}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;padding:24px}
+h1{font-size:22px;margin:0 0 4px}
+.intro{color:var(--muted);margin:0 0 20px;max-width:1100px}
+.opts{display:flex;flex-direction:column;gap:36px}
+.opt h2{font-family:var(--mono);font-size:13px;letter-spacing:.2em;margin:0 0 8px}
+.opt h2 b{color:var(--orange)}
+.good{margin:10px 0 0;font-size:14px}
+.good b{font-family:var(--mono);font-size:11px;letter-spacing:.15em}
+/* the app screen */
+.scr{border:.5px solid var(--line);display:grid;grid-template-columns:150px 1fr;height:600px;overflow:hidden;position:relative;font-size:12px}
+.side{background:#2b00ff;color:#fff;font-family:var(--mono);padding:14px 10px;display:flex;flex-direction:column}
+.wm{font-size:9px;font-weight:700;letter-spacing:.2em;margin-bottom:18px}.wm i{color:var(--orange);font-style:normal}
+.side a{display:block;color:rgba(255,255,255,.75);font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:5px 6px;text-decoration:none}
+.side a.on{background:#1a0099;color:#fff}
+.side .me{margin-top:auto;border-top:.5px solid rgba(255,255,255,.4);padding-top:8px;font-family:var(--sans);font-size:11px}
+.main{padding:16px 18px;min-width:0;overflow:hidden}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:.5px solid var(--line);padding-bottom:8px;margin-bottom:10px}
+.lbl{font-family:var(--mono);font-weight:700;font-size:9px;letter-spacing:.25em;text-transform:uppercase;color:var(--muted)}
+.lbl .c,.c{color:var(--orange)}
+.name{font-size:20px;font-weight:700;margin-top:2px}
+.btn{font-family:var(--mono);font-weight:700;font-size:9px;letter-spacing:.1em;text-transform:uppercase;border:.5px solid var(--line);padding:5px 8px;background:transparent;color:var(--ink);white-space:nowrap;display:inline-block}
+.btn.solid{background:var(--blue);color:#fff;border-color:var(--blue)}
+.acts{display:flex;gap:5px}
+.cols{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px}
+.sect{font-family:var(--mono);font-weight:700;font-size:9px;letter-spacing:.25em;color:var(--muted);border-top:.5px solid var(--line);padding-top:6px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+dl{margin:0}dt{font-family:var(--mono);font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}dd{margin:0 0 6px;font-size:11px;overflow-wrap:anywhere}
+.notein{border:.5px solid var(--line);background:var(--panel);height:38px;padding:5px;color:var(--muted);font-size:11px;margin-bottom:8px}
+.day{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.2em;color:var(--muted);margin:6px 0 3px}
+.ent{display:grid;grid-template-columns:40px 1fr auto;gap:6px;padding:5px 0;border-bottom:.5px solid var(--list);font-size:11px}
+.kd{font-family:var(--mono);font-size:8px;font-weight:700;border:.5px solid var(--line);padding:1px 2px;text-align:center;color:var(--muted);align-self:start}
+.kd.note{background:var(--orange);color:#fff;border-color:var(--orange)}.kd.email{color:var(--blue);border-color:var(--blue)}
+.when{font-family:var(--mono);font-size:9px;color:var(--muted)}
+.nb{border-left:3px solid var(--orange);background:var(--note);padding:3px 6px;margin-top:2px}
+.eb{border-left:3px solid var(--blue);background:var(--wash);padding:3px 6px;margin-top:2px}
+.mini{display:flex;gap:3px;justify-content:flex-end}.mini .btn{font-size:7px;padding:2px 4px}
+/* compose, mail-service style */
+.mail{background:var(--panel);display:flex;flex-direction:column;color:var(--ink)}
+.mhd{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.2em;padding:8px 10px;border-bottom:.5px solid var(--line)}
+.mhd .ic{display:flex;gap:8px;font-size:12px;letter-spacing:0;color:var(--muted)}
+.row{display:flex;align-items:center;gap:6px;border-bottom:.5px solid var(--soft);padding:6px 10px;font-size:11px;min-height:28px;flex-wrap:wrap}
+.row .k{color:var(--muted);width:44px;flex:none}
+.row .r{margin-left:auto;color:var(--muted);font-size:10px}
+.chip{display:inline-flex;gap:3px;align-items:center;border:.5px solid var(--blue);color:var(--blue);background:var(--wash);padding:1px 5px;font-size:10px}
+.body{flex:1;padding:8px 10px;font-size:11px;line-height:1.5;color:var(--muted)}
+.tools{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:.5px solid var(--soft);font-size:12px;color:var(--muted)}
+.tools .btn.solid{font-size:9px}
+.tools .sp{margin-left:auto;font-family:var(--mono);font-size:8px}
+.foot{font-size:9px;color:var(--muted);padding:0 10px 8px}
+/* A: docked column */
+.withdock{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:100%}
+.ft{display:flex;justify-content:space-between;padding:4px 0;border-bottom:.5px solid var(--list);font-size:11px}
+.ft .when{white-space:nowrap}
+.withdock .main{border-right:.5px solid var(--line)}
+.dock{height:100%}
+.dock .tabs{display:flex;border-bottom:.5px solid var(--line)}
+.dock .tabs span{flex:1;text-align:center;font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.15em;padding:7px 0;color:var(--muted)}
+.dock .tabs span.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--orange)}
+/* B: tabs in the right column */
+.ctabs{display:flex;gap:0;border-bottom:.5px solid var(--line);margin-bottom:0}
+.ctabs span{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.15em;padding:6px 10px;color:var(--muted)}
+.ctabs span.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--orange)}
+.inline{border:.5px solid var(--line);border-top:0;margin-bottom:10px}
+.inline .body{min-height:70px;flex:none}
+/* C: floating window */
+.float{position:absolute;right:16px;bottom:0;width:300px;height:360px;border:.5px solid var(--line);border-bottom:0;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+.float .mhd{background:#1a1a1a;color:#fff;border-bottom:0}.float .mhd .ic{color:rgba(255,255,255,.75)}
+.bar{position:absolute;right:328px;bottom:0;width:190px;background:#1a1a1a;color:#fff;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.15em;padding:7px 10px;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<h1>SF-135 · Side panel for the emails</h1>
+<p class="intro">Each design shows Robin Leftfake's person page with the new email writing area. Today [ WRITE EMAIL ] opens a 760 px box over the dimmed page. All three use common mail-service parts: a To line with Cc and Bcc on request, a bare Subject line, a big text area, and a bottom bar with Send and a paperclip.</p>
+<div class="opts">
+
+<!-- A -->
+<section class="opt">
+<h2><b>A</b> · DOCKED MAIL PANEL ON THE RIGHT, ALWAYS OPEN</h2>
+<div class="scr">
+ <div class="side"><div class="wm">BARNACLE<i>_</i>LABS</div><a>Home</a><a>Deals</a><a class="on">People</a><a>Organisations</a><a>Ambassadors</a><a>Activities</a><a>Campaigns</a><a>Segments</a><a>Notifications</a><div class="me">Ada Fake</div></div>
+ <div class="withdock">
+  <div class="main">
+   <div class="head"><div><div class="lbl"><span class="c">//</span> PERSON</div><div class="name">Robin Leftfake</div></div><div class="acts"><span class="btn">[ EDIT ]</span><span class="btn">[ ARCHIVE ]</span></div></div>
+   <div class="cols">
+    <div><div class="sect"><span><span class="c">//</span> DETAILS</span></div><dl><dt>Email addresses</dt><dd>robin.leftfake@example.com</dd><dt>Organisation</dt><dd>Fakeco Ltd</dd><dt>Owner</dt><dd>Alan Fake</dd><dt>Last contacted</dt><dd>27 Nov 2026</dd></dl></div>
+    <div><div class="notein">Add a note…</div>
+     <div class="sect"><span><span class="c">//</span> NEXT ACTIVITIES</span><span class="btn">[ SCHEDULE ]</span></div>
+     <div class="ft"><span>☐ Call · Fake follow-up call</span><span class="when">Mon 7 Dec · 10:00</span></div>
+     <div class="sect" style="margin-top:8px"><span><span class="c">//</span> FILES</span><span class="btn">[ ADD FILE ]</span></div>
+     <div class="ft"><span>proposal.pdf · PDF</span><span class="when">1.2 MB</span></div>
+     <div class="sect" style="margin-top:8px"><span><span class="c">//</span> TIMELINE</span></div>
+     <div class="day"><span class="c">//</span> 27 NOV 2026</div>
+     <div class="ent"><span class="kd email">EMAIL</span><div><b>Ada Fake</b> · Fake proposal<div class="eb">Hi Robin, here is the proposal…</div><div class="mini"><span class="btn">[ REPLY ]</span><span class="btn">[ REPLY ALL ]</span><span class="btn">[ FORWARD ]</span></div></div><span class="when">14:05</span></div>
+         </div>
+   </div>
+  </div>
+  <aside class="mail dock">
+   <div class="mhd"><span><span class="c">//</span> NEW EMAIL</span><span class="ic">⇥</span></div>
+   <div class="row"><span class="k">From</span>ada@barnacle.ai</div>
+   <div class="row"><span class="k">To</span><span class="chip">Robin Leftfake ×</span><span class="r">Cc Bcc</span></div>
+   <div class="row"><span class="k">Subject</span></div>
+   <div class="body">Write your email…</div>
+   <div class="tools"><span class="btn solid">[ SEND ]</span>📎<span class="sp">0 of 25 MB</span></div>
+   <div class="foot">Sent from your Gmail. It shows on this record and on the CRM people it goes to.</div>
+  </aside>
+ </div>
+</div>
+<p class="good"><b>CHOSEN.</b> The email form is always beside the record and nothing covers the page. The panel is wide (at least 520 px in the app). ⇥ folds it to a thin strip. The page keeps // NEXT ACTIVITIES, // FILES and // TIMELINE.</p>
+</section>
+
+<!-- B -->
+<section class="opt">
+<h2><b>B</b> · NOTE / EMAIL TABS ABOVE THE TIMELINE (PIPEDRIVE'S DEAL PAGE)</h2>
+<div class="scr">
+ <div class="side"><div class="wm">BARNACLE<i>_</i>LABS</div><a>Home</a><a>Deals</a><a class="on">People</a><a>Organisations</a><a>Ambassadors</a><a>Activities</a><a>Campaigns</a><a>Segments</a><a>Notifications</a><div class="me">Ada Fake</div></div>
+ <div class="main">
+  <div class="head"><div><div class="lbl"><span class="c">//</span> PERSON</div><div class="name">Robin Leftfake</div></div><div class="acts"><span class="btn">[ EDIT ]</span><span class="btn">[ ARCHIVE ]</span></div></div>
+  <div class="cols">
+   <div><div class="sect"><span><span class="c">//</span> DETAILS</span></div><dl><dt>Email addresses</dt><dd>robin.leftfake@example.com</dd><dt>Organisation</dt><dd>Fakeco Ltd</dd><dt>Owner</dt><dd>Alan Fake</dd><dt>Last contacted</dt><dd>27 Nov 2026</dd></dl></div>
+   <div>
+    <div class="ctabs"><span>NOTE</span><span class="on">EMAIL</span></div>
+    <div class="mail inline">
+     <div class="row"><span class="k">To</span><span class="chip">Robin Leftfake ×</span><span class="r">Cc Bcc</span></div>
+     <div class="row"><span class="k">Subject</span></div>
+     <div class="body">Write your email…</div>
+     <div class="tools"><span class="btn solid">[ SEND ]</span>📎<span class="sp">From ada@barnacle.ai · 0 of 25 MB</span></div>
+    </div>
+    <div class="sect"><span><span class="c">//</span> TIMELINE</span></div>
+    <div class="day"><span class="c">//</span> 27 NOV 2026</div>
+    <div class="ent"><span class="kd email">EMAIL</span><div><b>Ada Fake</b> · Fake proposal<div class="eb">Hi Robin, here is the proposal…</div><div class="mini"><span class="btn">[ REPLY ]</span><span class="btn">[ REPLY ALL ]</span><span class="btn">[ FORWARD ]</span></div></div><span class="when">14:05</span></div>
+    <div class="ent"><span class="kd note">NOTE</span><div><b>Ada Fake</b><div class="nb">Call booked for Monday.</div></div><span class="when">09:12</span></div>
+   </div>
+  </div>
+ </div>
+</div>
+<p class="good"><b>GOOD FOR:</b> closest to Pipedrive; the email sits where the note box is, right above the timeline it lands in.</p>
+</section>
+
+<!-- C -->
+<section class="opt">
+<h2><b>C</b> · GMAIL-STYLE WINDOW DOCKED AT THE BOTTOM RIGHT</h2>
+<div class="scr">
+ <div class="side"><div class="wm">BARNACLE<i>_</i>LABS</div><a>Home</a><a>Deals</a><a class="on">People</a><a>Organisations</a><a>Ambassadors</a><a>Activities</a><a>Campaigns</a><a>Segments</a><a>Notifications</a><div class="me">Ada Fake</div></div>
+ <div class="main">
+  <div class="head"><div><div class="lbl"><span class="c">//</span> PERSON</div><div class="name">Robin Leftfake</div></div><div class="acts"><span class="btn">[ EDIT ]</span><span class="btn">[ ARCHIVE ]</span></div></div>
+  <div class="cols">
+   <div><div class="sect"><span><span class="c">//</span> DETAILS</span></div><dl><dt>Email addresses</dt><dd>robin.leftfake@example.com</dd><dt>Organisation</dt><dd>Fakeco Ltd</dd><dt>Owner</dt><dd>Alan Fake</dd><dt>Last contacted</dt><dd>27 Nov 2026</dd></dl></div>
+   <div><div class="notein">Add a note…</div>
+    <div class="sect"><span><span class="c">//</span> TIMELINE</span><span class="btn solid">[ WRITE EMAIL ]</span></div>
+    <div class="day"><span class="c">//</span> 27 NOV 2026</div>
+    <div class="ent"><span class="kd email">EMAIL</span><div><b>Ada Fake</b> · Fake proposal<div class="eb">Hi Robin, here is the proposal…</div><div class="mini"><span class="btn">[ REPLY ]</span><span class="btn">[ REPLY ALL ]</span><span class="btn">[ FORWARD ]</span></div></div><span class="when">14:05</span></div>
+    <div class="ent"><span class="kd note">NOTE</span><div><b>Ada Fake</b><div class="nb">Call booked for Monday.</div></div><span class="when">09:12</span></div>
+   </div>
+  </div>
+ </div>
+ <div class="bar"><span>// RE: FAKE PROPOSAL</span><span>▴ ×</span></div>
+ <div class="mail float">
+  <div class="mhd"><span>// NEW EMAIL · ROBIN LEFTFAKE</span><span class="ic">▾ ⤢ ×</span></div>
+  <div class="row"><span class="k">To</span><span class="chip">Robin Leftfake ×</span><span class="r">Cc Bcc</span></div>
+  <div class="row"><span class="k">Subject</span></div>
+  <div class="body">Write your email…</div>
+  <div class="tools"><span class="btn solid">[ SEND ]</span>📎<span class="sp">0 of 25 MB</span></div>
+ </div>
+</div>
+<p class="good"><b>GOOD FOR:</b> the page stays fully usable; drafts fold to bars and stay open while you move between pages.</p>
+</section>
+
+</div>
+</body>
+</html>

@@ -30,7 +30,7 @@ type Props = {
   back?: "list";
   // SF-116: an error code of a file delete (`?error=`), shown in // FILES when it is one of its codes.
   fileError?: string;
-  // SF-129: where the timeline's [ WRITE EMAIL ] goes (the board: the same address with email=new); none on the list.
+  // SF-129: where the timeline's [ WRITE EMAIL ] and reply buttons go (SF-135: the board passes the deal page's address ending with `?email=`, where the email panel is); none on the list.
   emailBase?: string;
 };
 
@@ -130,7 +130,7 @@ export function DealDrawer({ deal, pipelines, viewerId, isAdmin, confirmDelete, 
       </div>
       <NextActivities viewerId={viewerId} target={{ dealId: deal.id }} archived={deal.archived} back={hereHref} />
       <FilesSection viewerId={viewerId} target={{ dealId: deal.id }} archived={deal.archived} back={hereHref} error={fileError} />
-      <RecordTimeline viewerId={viewerId} target={{ dealId: deal.id }} archived={deal.archived} readOnly emailBase={emailBase} />
+      <RecordTimeline viewerId={viewerId} target={{ dealId: deal.id }} archived={deal.archived} readOnly emailBase={emailBase} writeEmail />
     </aside>
   );
 }

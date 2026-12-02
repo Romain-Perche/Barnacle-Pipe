@@ -37,6 +37,8 @@ type Props = {
   // SF-129 / SF-130: the page's address ending with `email=` ([ WRITE EMAIL ] and the reply buttons, the drawer too);
   // no button without it.
   emailBase?: string;
+  // SF-135: the heading's [ WRITE EMAIL ] link, only for the board's drawer (the record pages have the docked panel).
+  writeEmail?: boolean;
 };
 
 export function NoteText({ entry }: { entry: TimelineEntry }) {
@@ -48,7 +50,7 @@ export function NoteText({ entry }: { entry: TimelineEntry }) {
   );
 }
 
-export async function RecordTimeline({ viewerId, target, archived, readOnly = false, query = {}, emailBase }: Props) {
+export async function RecordTimeline({ viewerId, target, archived, readOnly = false, query = {}, emailBase, writeEmail = false }: Props) {
   const limit = readOnly ? 50 : parseShown(query.timeline);
   const canChange = !readOnly && !archived;
   const page = await readTimeline(viewerId, target, limit);
@@ -77,7 +79,7 @@ export async function RecordTimeline({ viewerId, target, archived, readOnly = fa
         <span>
           <span className="c">//</span> TIMELINE
         </span>
-        {emailBase && !archived && (
+        {emailBase && writeEmail && !archived && (
           <Link className="btn solid" href={`${emailBase}new`} scroll={false}>
             {messages.compose_write}
           </Link>

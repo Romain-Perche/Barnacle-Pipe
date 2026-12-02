@@ -15,7 +15,6 @@ import { ViewSwitch } from "./ViewSwitch";
 import { ActivityNotices } from "../activities/ActivityNotices";
 import { ActivityOverlays } from "../activities/ActivityOverlays";
 import { FileOverlays } from "../records/FileOverlays";
-import { EmailOverlay } from "../records/EmailOverlay";
 
 function first(params: BoardParams, key: string): string | undefined {
   const v = params[key];
@@ -126,7 +125,7 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
               closeHref={boardHref(open.pipeline.id)}
               deleteHref={boardHref(open.pipeline.id, { open: open.id, confirm: "delete" })}
               fileError={first(params, "error")}
-              emailBase={`${boardHref(open.pipeline.id, { open: open.id })}&email=`}
+              emailBase={`/deals/${open.id}?email=`}
             />
           )}
           {open && (
@@ -137,9 +136,6 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
               back={boardHref(open.pipeline.id, { open: open.id })}
               query={{ activity: first(params, "activity"), followup: first(params, "followup"), deleteActivity: first(params, "delete-activity") }}
             />
-          )}
-          {open && (
-            <EmailOverlay viewerId={user.id} target={{ dealId: open.id }} email={first(params, "email")} back={boardHref(open.pipeline.id, { open: open.id })} />
           )}
           {open && (
             <FileOverlays

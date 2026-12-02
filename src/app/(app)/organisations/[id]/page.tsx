@@ -13,7 +13,7 @@ import { NoteNotices } from "../../records/NoteNotices";
 import { RecordTimeline } from "../../records/RecordTimeline";
 import { TimelineNoteBox } from "../../records/TimelineNoteBox";
 import { FileOverlays } from "../../records/FileOverlays";
-import { EmailOverlay } from "../../records/EmailOverlay";
+import { EmailDock } from "../../records/EmailDock";
 import { readFlash } from "@/server/records/flash";
 import { FilesSection } from "../../records/FilesSection";
 import { ActivityNotices } from "../../activities/ActivityNotices";
@@ -63,6 +63,7 @@ export default async function OrganisationPage({ params, searchParams }: Props) 
   ];
 
   return (
+    <EmailDock viewerId={user.id} target={{ organisationId: id }} email={first(query, "email")} back={href} recordPage={true}>
     <>
       <RecordHeader
         kind="ORGANISATION"
@@ -152,7 +153,6 @@ export default async function OrganisationPage({ params, searchParams }: Props) 
         back={href}
         query={{ activity: first(query, "activity"), followup: first(query, "followup"), deleteActivity: first(query, "delete-activity") }}
       />
-      <EmailOverlay viewerId={user.id} target={{ organisationId: id }} email={first(query, "email")} back={href} />
       <FileOverlays
         viewerId={user.id}
         target={{ organisationId: id }}
@@ -161,5 +161,6 @@ export default async function OrganisationPage({ params, searchParams }: Props) 
         query={{ file: first(query, "file"), deleteFile: first(query, "delete-file") }}
       />
     </>
+    </EmailDock>
   );
 }

@@ -643,38 +643,58 @@ table.campaigns-list .acts form + a { margin-left: 14px; }
 .msg .emailtext { font-family: var(--sans); white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; font-size: 14px; line-height: 1.5; }
 .msg .emailatts .att a { font-weight: 700; letter-spacing: 0.1em; color: var(--blue); text-decoration: none; }
 
-/* SF-129 the email box, design B: a tall panel on the right side over the dimmed page (as SF-109's boxes dim it). */
-.overlay.sideoverlay { display: block; padding: 0; }
-.sidepanel { position: absolute; top: 0; right: 0; bottom: 0; width: min(760px, 100%); overflow-y: auto; background: var(--paper);
-  border-left: 0.5px solid var(--line); box-shadow: -12px 0 32px rgba(0, 0, 0, 0.25); padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; }
-.sidepanel .hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 0.5px solid var(--line);
-  padding-bottom: 10px; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.2em; overflow-wrap: anywhere; }
-.sidepanel .k { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); }
-.sidepanel .warn { border-left: 3px solid var(--orange); background: var(--note); padding: 8px 10px; }
-.emailform { display: flex; flex-direction: column; gap: 10px; margin: 0; flex: 1; }
-.emailform .frm { display: grid; grid-template-columns: 72px 1fr; gap: 8px 12px; align-items: center; font-size: 14px; }
-.emailform .fld { border: 0.5px solid var(--line); background: var(--panel); padding: 6px 8px; min-height: 34px; font: inherit; color: var(--ink); width: 100%; }
-.emailform .fld.chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.emailform .fld.chips input { flex: 1 1 160px; border: 0; background: transparent; font: inherit; color: var(--ink); outline: none; min-width: 120px; }
-.emailform .fld.big { min-height: 240px; resize: vertical; font-family: var(--sans); white-space: pre-wrap; overflow-wrap: anywhere; }
-.emailform .frm label.k { align-self: start; padding-top: 10px; }
+/* SF-135 the email panel, design A: docked on the right of the page, always there (no dimmed layer), foldable. */
+.withpanel { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: -32px -40px; min-height: 100vh; }
+.withpanel > .pagecol { padding: 32px 40px; min-width: 0; container-type: inline-size; container-name: pagecol; overflow-x: clip; }
+/* The record's two columns stack from the room the page column has beside the panel, not from the window. */
+@container pagecol (max-width: 899px) { .recordcols { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .withpanel { margin: -24px -16px; } .withpanel > .pagecol { padding: 24px 16px; } }
+.emailpanel { position: sticky; top: 0; height: 100vh; width: clamp(520px, 38vw, 680px); border-left: 0.5px solid var(--line);
+  background: var(--paper); display: flex; flex-direction: column; overflow-y: auto; }
+@media (max-width: 760px) { .emailpanel { width: 100vw; position: static; height: auto; min-height: 70vh; border-left: 0; border-top: 0.5px solid var(--line); }
+  .withpanel { grid-template-columns: 1fr; } }
+.emailpanel .panelbody { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.emailpanel .panelbody[hidden] { display: none; }
+.emailpanel.folded { width: 44px; overflow: hidden; }
+.emailpanel .strip { all: unset; cursor: pointer; flex: 1; display: flex; justify-content: center; padding-top: 18px; }
+.emailpanel .strip span { writing-mode: vertical-rl; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.25em; color: var(--muted); }
+.emailpanel .strip:hover span, .emailpanel .strip:focus-visible span { color: var(--blue); }
+.emailpanel .paneltop { display: flex; justify-content: flex-end; padding: 8px 12px 0; }
+.emailpanel .paneltop .btn { padding: 2px 8px; }
+.emailpanel .k { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); }
+.emailpanel .warn { border-left: 3px solid var(--orange); background: var(--note); padding: 8px 10px; }
+.emailpanel .discardask { margin: 8px 22px; padding: 10px 12px; border: 0.5px solid var(--orange); background: var(--note); }
+.emailpanel .discardask p { margin: 0 0 8px; }
+.emailpanel .discardask .acts { display: flex; gap: 8px; }
+/* The panel's own class: a blue line on its left, no fill (not the timeline's .emailbody). */
+.panelmain { display: flex; flex-direction: column; gap: 10px; padding: 8px 22px 18px; flex: 1; min-height: 0; border-left: 3px solid var(--blue); }
+.panelmain .hd { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.2em; overflow-wrap: anywhere; padding-bottom: 8px; }
+.emailform { display: flex; flex-direction: column; margin: 0; flex: 1; min-height: 0; font-size: 14px; }
+.emailform .erow { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 8px; border-top: 0.5px solid var(--line); padding: 6px 0; min-height: 38px; }
+.emailform .erow .k { align-self: center; }
+.emailform .erow-extra { display: inline-flex; gap: 8px; }
+.emailform .erow-extra .btn.link { font-size: 12px; }
+.emailform .chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.emailform .chips input { flex: 1 1 140px; border: 0; background: transparent; font: inherit; color: var(--ink); outline: none; min-width: 100px; }
+.emailform .bare { grid-column: 2 / 4; border: 0; background: transparent; font: inherit; color: var(--ink); outline: none; width: 100%; padding: 0; }
+.emailform .bigtext { flex: 1 1 auto; min-height: 160px; border: 0; border-top: 0.5px solid var(--line); background: transparent; resize: none; outline: none;
+  padding: 12px 0; font: inherit; font-family: var(--sans); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .emailform .chip { overflow-wrap: anywhere; }
-.emailform .attachlist { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.emailform .attach-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.emailform .attachlist { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.emailform .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; border-top: 0.5px solid var(--line); padding-top: 10px; }
+.emailform .bar .discard { margin-left: auto; }
 .emailform .attachpick { position: relative; }
-.emailform .attachpick summary { list-style: none; cursor: pointer; }
-.emailform .attachpick ul { position: absolute; z-index: 2; list-style: none; margin: 4px 0 0; padding: 6px 10px; background: var(--panel);
+.emailform .attachpick summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; }
+.emailform .attachpick ul { position: absolute; bottom: 100%; left: 0; z-index: 2; list-style: none; margin: 0 0 4px; padding: 6px 10px; background: var(--panel);
   border: 0.5px solid var(--line); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18); min-width: 260px; }
 .emailform .attachpick li { padding: 3px 0; }
 .emailform .tot { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-.emailform .ftr { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-  border-top: 0.5px solid var(--line); padding-top: 10px; font-size: 13px; }
-.emailform .ftr .acts { display: flex; gap: 8px; }
+.emailform .foot { margin: 8px 0 0; font-size: 12px; }
 .emailform .err { margin: 0; }
 
 /* SF-130 reply and forward, design B: small framed buttons at the right of an email's top line; the read-only quote. */
-.eh { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.eh > :first-child { min-width: 0; }
+.eh { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.eh > :first-child { min-width: 0; flex: 1 1 200px; }
 .acts.mini { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex-shrink: 0; }
 .acts.mini .btn { font-size: 10px; padding: 3px 6px; letter-spacing: 0.08em; }
 .emailform pre.quote { margin: 0; padding: 6px 0 6px 12px; border-left: 2px solid var(--line-soft); color: var(--muted);

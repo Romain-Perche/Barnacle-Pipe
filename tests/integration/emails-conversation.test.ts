@@ -21,6 +21,8 @@ vi.mock("next/navigation", () => ({
   notFound: () => {
     throw Object.assign(new Error("not found"), { to: "not-found" });
   },
+  // SF-135: the docked email panel is a client component rendered with the page.
+  useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }),
 }));
 
 const { closeDb } = await import("@/server/db");

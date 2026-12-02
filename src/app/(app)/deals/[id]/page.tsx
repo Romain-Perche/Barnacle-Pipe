@@ -23,7 +23,7 @@ import { PersonPicker } from "../../records/PersonPicker";
 import { RecordTimeline } from "../../records/RecordTimeline";
 import { TimelineNoteBox } from "../../records/TimelineNoteBox";
 import { FileOverlays } from "../../records/FileOverlays";
-import { EmailOverlay } from "../../records/EmailOverlay";
+import { EmailDock } from "../../records/EmailDock";
 import { FilesSection } from "../../records/FilesSection";
 import { ReferredBy } from "../../records/ReferredBy";
 import { archiveDeal, deleteDeal, followDeal, linkPerson, markWon, reopenDeal, restoreDeal, unfollowDeal, unlinkPerson } from "../actions";
@@ -78,6 +78,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
   const here = `/deals/${deal.id}`;
 
   return (
+    <EmailDock viewerId={user.id} target={{ dealId: deal.id }} email={first(query, "email")} back={here} recordPage={true}>
     <div className="deal-page">
       <Link className="back" href={boardHref(deal.pipeline.id)}>
         ← {deal.pipeline.name} board
@@ -316,8 +317,8 @@ export default async function DealPage({ params, searchParams }: { params: Promi
         back={here}
         query={{ file: first(query, "file"), deleteFile: first(query, "delete-file") }}
       />
-      <EmailOverlay viewerId={user.id} target={{ dealId: deal.id }} email={first(query, "email")} back={here} />
       {confirmLost && <LostBox dealId={deal.id} version={deal.version} error={boxError} />}
     </div>
+    </EmailDock>
   );
 }
