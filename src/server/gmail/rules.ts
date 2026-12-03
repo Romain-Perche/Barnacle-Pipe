@@ -406,6 +406,10 @@ export type MimeInput = {
   fromName?: string | null;
   messageId?: string | null;
   attachments?: MimeAttachment[];
+  // SF-157: a campaign's Reply-To, and the recipient's List-Unsubscribe (RFC 2369, "<https://…>") with
+  // List-Unsubscribe-Post (RFC 8058). Written only when given.
+  replyTo?: string | null;
+  listUnsubscribe?: { url: string; post: string } | null;
 };
 export type MimeRecipient = string | { email: string; name: string | null };
 export type MimeAttachment = { name: string; contentType: string; bytes: Uint8Array };
@@ -500,6 +504,11 @@ export function buildMime(input: MimeInput): string {
   if (cc.length) lines.push(`Cc: ${cc.join(", ")}`);
   if (bcc.length) lines.push(`Bcc: ${bcc.join(", ")}`);
   lines.push(`Subject: ${encodeSubject(noBreak(input.subject))}`, `Date: ${rfcDate(input.date ?? new Date())}`);
+  if (input.replyTo) lines.push(`Reply-To: ${address(input.replyTo)}`);
+  if (input.listUnsubscribe) {
+    const url = noBreak(input.listUnsubscribe.url).trim();
+    lines.push(`List-Unsubscribe: ${url.startsWith("<") ? url : `<${url}>`}`, `List-Unsubscribe-Post: ${noBreak(input.listUnsubscribe.post).trim()}`);
+  }
   if (input.messageId) lines.push(`Message-ID: ${noBreak(input.messageId)}`);
   if (input.inReplyTo && MESSAGE_ID.test(noBreak(input.inReplyTo).trim())) lines.push(`In-Reply-To: ${input.inReplyTo.trim()}`);
   const refs = typeof input.references === "string" ? noBreak(input.references).split(/\s+/) : (input.references ?? []).map(noBreak);

@@ -24,8 +24,12 @@ export class GoogleKeyRefused extends Error {
     this.name = "GoogleKeyRefused";
   }
 }
+// SF-157: `status` is Google's HTTP status, or a word ("network" for a network error or a time-out, "off").
 export class GoogleUnavailable extends Error {
-  constructor(status: number | string, code = "") {
+  constructor(
+    readonly status: number | string,
+    code = "",
+  ) {
     super(`Google can't be used right now (${status}${code ? ` ${code}` : ""})`);
     this.name = "GoogleUnavailable";
   }
