@@ -876,7 +876,15 @@
   (psql is not on PATH). Helpers: `sf157-lib.js`, `sf157-ctl.ts` (reads and steers the fake Gmail: sent, refuseRecipient, refuseKeyAfterSends, slowDown).
 - Scripts in order on the same data (`NODE_PATH=/opt/playwright/node_modules node .factory/run/<file>`, `WS` set for captures):
   `scenarios-sf157-a.js` (US1 1-4, 6, 9; US2 1-5), `-b.js` (US1 5, 7, 8, 10; US4 2-4; US5 1-5), `-c.js` (US3 1-7, needs :3001),
-  `-e.js` (US6 1-5, US5 6; restarts :3000), `-f.js` (US4 1, 5). Parts D/D2/D3 are edge cases only; B2 repeats B (its person-delete
-  selector timed out on 2026-12-03). All 38 acceptance scenarios pass (second AI review, 2026-12-03).
-- `check-sf157-sched-unknown-tag.js` (after part C): a teammate's save of a scheduled campaign with `{{Bogus tag}}` in the subject
-  is sent raw at its start (no readiness check at start), found by the second AI review.
+  `-g.js` (US3 8, needs :3001; schedules "Sched T" for 4 Dec 09:30 and runs the check at 09:31 — keep it before 5 Dec 10:30, or
+  "Sched D" goes too and part F's US4 1 fails), `-e.js` (US6 1-5, US5 6; restarts :3000), `-f.js` (US4 1, 5). Parts D/D2/D3 are
+  edge cases only; B2 repeats B (its person-delete selector timed out on 2026-12-03). All 39 acceptance scenarios pass (third AI
+  review, after fix round 1, order A, B, C, G, E, F). Part C's "Edge case 8" line expects 3 emails for "Sched A" but gets 2:
+  US3 7 unsubscribes Fake Person Three before the same 09:00 check (script data, not an app fault).
+- "Before" shots on the base branch: `git worktree add /tmp/base origin/main`, `createdb crm_base`, `cd /tmp/base && npm ci` (a
+  symlinked node_modules breaks the Turbopack build), `PORT=3002 DATABASE_URL=postgres://postgres@localhost:5432/crm_base bash
+  .factory/run/start-app.sh` run FROM /tmp/base (the script builds the copy it lives in), then
+  `BASE=http://localhost:3002 node .factory/run/shots-before-sf157.js` (`sf127-lib.js` reads `BASE`). Never `pkill -f` a pattern
+  that is in your own command line (it kills the shell: exit 144); kill the pid from `ss -ltnp`.
+- `check-sf157-sched-unknown-tag.js` (after part C): the second AI review's finding (a scheduled campaign sent with `{{Bogus tag}}`);
+  fixed in fix round 1 (Stopped `not_ready`), now an acceptance scenario run by `-g.js`.
