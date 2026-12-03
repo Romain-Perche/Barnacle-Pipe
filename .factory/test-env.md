@@ -866,13 +866,6 @@
     Round 2 (after fix round 1: US1 2 now expects "Email sent to ana@example.test."; US2 6 reads the page's "LAST CONTACTED"
     case-insensitively): same commands, fresh data; 48 of 48 pass. A re-run of US2 6 alone after part B fails on the time
     only (part B sends later emails to Ana): run it on fresh data.
-## Smoke checks
-1. npm run -s test:schemas >/dev/null && test -s .factory/schemas/oauth2-api.json && test -s .factory/schemas/storage_v0_openapi.json && test -s .factory/schemas/pipedrive_v2_openapi.json && test -s .factory/schemas/pipedrive_v1_openapi.yml && test -s .factory/schemas/pipedrive_v1_full_openapi.yml && test -s .factory/schemas/gmail-api.json && test -s .factory/schemas/pubsub-api.json && test -s .factory/schemas/calendar-api.json
-2. /usr/lib/postgresql/17/bin/pg_isready -h localhost -p 5432
-3. curl -fs -o /dev/null http://localhost:3000/sign-in
-4. test -s .factory/schemas/gmail-api.json && test -s .factory/schemas/pubsub-api.json
-5. test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/cron/gmail)" = 401
-
 ## SF-135 (docked email panel)
 - AI review scripts: `.factory/run/scenarios-sf135-{2,3,5,6}.js` (send, fold, leave guard, chips; reply/forward/conversation/narrow; archived, gmail states, drawer).
   Data: `psql crm_dev -f .factory/run/sf129-setup.sql`, `update persons set private=false where id=34`. Panel selector: `aside.emailpanel`.

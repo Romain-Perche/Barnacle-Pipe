@@ -1,0 +1,37 @@
+// SF-157 AI review part B2 (after part B): US4 3 again with the delete done through the UI, then US5 4, 5, 3 on "Key update".
+const T = require("./sf157-lib.js");
+const { q, norm, go, R, sleep } = T;
+const ADA = "ada@barnacle.ai";
+(async () => {
+  const b = await T.chromium.launch();
+  const p = await T.pageAs(b, ADA, { width: 1280, height: 800 });
+  const g = await T.pageAs(b, "grace@barnacle.ai", { width: 1280, height: 800 });
+  if (q("select count(*) from gmail_connections c join users u on u.id=c.user_id where u.email='grace@barnacle.ai' and c.state='working'") === "0") await T.reconnect(g);
+  let n0 = T.sent157(ADA).length;
+  const gone = Number(q("select id from persons where last_name=\x27R Gone\x27") || 0); const c42 = Number(q("select id from campaigns where name=\x27Report update\x27"));
+  await go(p, `/people/${gone}?confirm=delete`);
+  await p.locator(".confirmbox, [role=alertdialog]").locator("button", { hasText: /DELETE/ }).first().click(); await sleep(2000);
+  const goneNow = q(`select count(*) from persons where id=${gone}`);
+  await go(g, `/campaigns/${c42}`); const r42 = norm(await g.locator("main").innerText());
+  await T.shot(g, "us4-2-after.jpg");
+  await go(g, `/campaigns/${c42}`); const rows42 = await g.locator("table tbody tr").allInnerTexts();
+  R("US4 scenario 3", goneNow === "0" && rows42.some((t) => /A private person/.test(t) && !/r\.private/.test(t)) && rows42.some((t) => /A deleted person/.test(t) && !/r\.gone/.test(t)), `person deleted: ${goneNow === "0"}; rows: ${rows42.map(norm).join(" | ")}`);
+  await go(g, `/campaigns/${c42}`);
+  const c52 = Number(q("select id from campaigns where name=\x27Key update\x27")); const m52 = [1];
+  await go(p, `/campaigns/${c52}`); await p.locator("button", { hasText: "[ RESUME ]" }).first().click(); await sleep(2000);
+  const t54 = norm(await p.locator("main").innerText());
+  R("US5 scenario 4", /Reconnect Gmail in Settings first\./.test(t54) && q(`select state from campaigns where id=${c52}`) === "stopped", `message: ${/Reconnect Gmail in Settings first\./.test(t54)}; state ${q(`select state from campaigns where id=${c52}`)}`);
+  await go(g, `/campaigns/${c52}`); const t55 = norm(await g.locator("main").innerText());
+  const rowg = await T.statusOf(g, "Key update");
+  await go(g, `/campaigns/${c52}`); await T.shot(g, "us5-5-after.jpg");
+  R("US5 scenario 5", /Gmail needs reconnecting/i.test(t55) && !/RESUME/.test(t55) && !/RESUME/.test(rowg), `page has reason ${/Gmail needs reconnecting/i.test(t55)}, RESUME on page ${/RESUME/.test(t55)}, row "${rowg}"`);
+  await T.reconnect(p);
+  await go(p, `/campaigns/${c52}`); await p.locator("button", { hasText: "[ RESUME ]" }).first().click();
+  const s53 = await T.waitState(c52, ["sent"], 60000); await sleep(1500);
+  const m53 = T.sent157(ADA).filter((m) => /Key update|What's new/.test(m.subject)).slice(-10);
+  const all52 = T.sent157(ADA).slice(n0 - m52.length);
+  const per = ["one", "two", "three"].map((k) => all52.filter((m) => new RegExp("person\\." + k + "@").test(String(m.to))).length);
+  await go(p, `/campaigns/${c52}`); await T.shot(p, "us5-3-after.jpg");
+  R("US5 scenario 3", s53 === "sent" && per.every((x) => x === 1), `state ${s53}; emails per person since the send ${per.join(",")}`);
+  await b.close();
+})().catch((e) => { console.error(e); process.exit(1); });
