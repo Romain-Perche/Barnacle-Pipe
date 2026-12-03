@@ -9,8 +9,9 @@ export const DAILY_LIMIT = 1000;
 export const WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export type CampaignState = "draft" | "scheduled" | "sending" | "sent" | "stopped";
-export type StopReason = "gmail_reconnect" | "gmail_disconnected" | "daily_limit" | "segment_deleted" | "sender_deactivated";
-export type StopArgs = { toSend: number; left: number } | null;
+export type StopReason = "gmail_reconnect" | "gmail_disconnected" | "daily_limit" | "segment_deleted" | "sender_deactivated" | "not_ready";
+export type NotReadyProblem = "still_empty" | "unknown_tags" | "segment_broken";
+export type StopArgs = { toSend: number; left: number } | { problem: NotReadyProblem } | null;
 export type RecipientState = "waiting" | "sending" | "sent" | "failed" | "left_out";
 export type LeftOutReason = "unsubscribed" | "archived" | "deleted" | "no_email" | "hidden";
 export type FailReason = "refused" | "unknown";
@@ -83,13 +84,30 @@ export function stopText(reason: StopReason | null, args: StopArgs): string {
     case "gmail_disconnected":
       return messages.stop_gmail_disconnected;
     case "daily_limit":
-      return templates.stop_daily_limit(args?.toSend ?? 0, args?.left ?? 0);
+      return args && "toSend" in args ? templates.stop_daily_limit(args.toSend, args.left) : templates.stop_daily_limit(0, 0);
     case "segment_deleted":
       return messages.stop_segment_deleted;
     case "sender_deactivated":
       return messages.stop_sender_deactivated;
+    case "not_ready":
+      return args && "problem" in args ? messages[`stop_not_ready_${args.problem}`] : "";
     default:
       return "";
+  }
+}
+
+// A scheduled campaign checked again when it starts: the refusal codes that stop it as "not ready" (a missing segment
+// stays the "segment deleted" stop).
+export function notReadyProblem(code: string): NotReadyProblem | null {
+  switch (code) {
+    case "send_still_empty":
+      return "still_empty";
+    case "send_unknown_tags":
+      return "unknown_tags";
+    case "send_segment_broken":
+      return "segment_broken";
+    default:
+      return null;
   }
 }
 

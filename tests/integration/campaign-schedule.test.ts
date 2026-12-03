@@ -158,3 +158,47 @@ describe("US3 scenario 7 and edge cases: worked out when it starts", () => {
     expect(await status()).toBe("Sent · 4 Dec 2026 · 0 sent · 0 failed");
   });
 });
+
+// covers SF-157 T038: US3 scenario 8, edge case "Scheduled campaign not ready when it is due": a scheduled campaign is
+// checked again when the 15-minute check starts it; not ready → Stopped with a fixed reason, nobody listed or emailed,
+// no [ RESUME ].
+describe("US3 scenario 8: not ready when it is due", () => {
+  async function dueAndChecked(expected: string) {
+    await runGmailCheck(at("2026-12-04T09:00:00Z"));
+    expect(fake.sentMessages(h.ADA)).toEqual([]);
+    expect(await h.recipients(w.campaign)).toEqual([]);
+    expect(await h.campaignRow(w.campaign)).toMatchObject({ state: "stopped" });
+    expect(await status()).toBe(`Stopped · ${expected}`);
+    expect((await listCampaigns(w.ada)).find((c) => c.id === w.campaign)).toMatchObject({ canResume: false });
+    expect(await s.resumeCampaign(w.ada, w.campaign, at("2026-12-04T09:05:00Z"))).toMatchObject({ ok: false, code: "send_cannot_resume" });
+  }
+
+  it("a teammate saves an unknown merge tag after scheduling", async () => {
+    await schedule();
+    expect((await saveCampaign(w.bob, w.campaign, await version(), h.draftForm({ subject: "Hello {{Bogus tag}}" }))).ok).toBe(true);
+    await dueAndChecked("It had unknown merge tags when it was due.");
+  });
+
+  it("a teammate empties the subject after scheduling", async () => {
+    await schedule();
+    expect((await saveCampaign(w.bob, w.campaign, await version(), h.draftForm({ subject: "" }))).ok).toBe(true);
+    await dueAndChecked("Something was Still empty when it was due.");
+  });
+
+  it("a person custom field used in a tag is deleted after scheduling", async () => {
+    const fields = await import("@/server/custom-fields/fields");
+    await sql`update users set role = 'admin' where id = ${w.ada}`;
+    const f = await fields.addField(w.ada, "person", { name: "Diet", type: "text", choices: "", inList: false });
+    if (!f.ok) throw new Error(f.code);
+    expect((await saveCampaign(w.ada, w.campaign, await version(), h.draftForm({ subject: "Your diet: {{Diet | any}}" }))).ok).toBe(true);
+    await schedule();
+    expect((await fields.deleteField(w.ada, f.id)).ok).toBe(true);
+    await dueAndChecked("It had unknown merge tags when it was due.");
+  });
+
+  it("the segment is made broken after scheduling", async () => {
+    await schedule();
+    await sql`update segments set conditions = ${sql.json([{ field: "organisation", ids: [987654] }] as never)} where id = ${w.segment}`;
+    await dueAndChecked("Its segment referred to something deleted when it was due.");
+  });
+});

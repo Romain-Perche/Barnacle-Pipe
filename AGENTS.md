@@ -115,7 +115,7 @@ OAuth code flow and database sessions.
   and the recipient's `unsubscribeLine` (`content.ts`), text part; a test's line goes nowhere), `sending.ts` (`sendPanel`,
   `chooseSegment` (no version bump), `prepareSend`, `sendNow`, `scheduleCampaign` / `reschedule` / `cancelSchedule` (sender
   only), `startSending` (locks the campaign then the sender's `users` row; recipients once by `reachedPeople`; the limit
-  through `leftFor`), `startDueCampaigns`, `runCampaignPart` (lease column; stale claims → "Failed · Not known whether it was
+  through `leftFor`; a scheduled start checks the stored draft again: not ready → Stopped `not_ready`, never resumable), `startDueCampaigns`, `runCampaignPart` (lease column; stale claims → "Failed · Not known whether it was
   sent"; each recipient claimed in a committed transaction, checked again, then `sendGmail` outside any transaction),
   `runCampaignPartFor`, `runCampaignSends` (called first by `runGmailCheck`), `resumeCampaign`, `sendTest`,
   `stopCampaignsOfSender` (called by `users.deactivate`), `setCampaignPartForTests`), `report.ts` (`getCampaignReport`:

@@ -15,8 +15,8 @@ import { mergeFields, unknownTags, type MergeField } from "@/server/campaigns/me
 import { previewValues } from "@/server/campaigns/preview";
 import { stillEmpty } from "@/server/campaigns/rules";
 import {
-  canResume, classifyFailure, campaignMessageId, DAILY_LIMIT, limitCheck, parseSchedule, scheduleCheck, sendProblems,
-  stopText, testSubject, ukInputs, whenText, WINDOW_MS, type CampaignState, type Refusal, type StopReason,
+  canResume, classifyFailure, campaignMessageId, DAILY_LIMIT, limitCheck, notReadyProblem, parseSchedule, scheduleCheck, sendProblems,
+  stopText, testSubject, ukInputs, whenText, WINDOW_MS, type CampaignState, type Refusal, type StopArgs, type StopReason,
 } from "@/server/campaigns/send-rules";
 import { listFields } from "@/server/custom-fields/fields";
 import { sql, type Sql } from "@/server/db";
@@ -179,7 +179,7 @@ async function lockCampaign(tx: Sql, id: number): Promise<Locked | undefined> {
   return c;
 }
 
-async function stop(db: Sql, id: number, reason: StopReason, args: { toSend: number; left: number } | null = null) {
+async function stop(db: Sql, id: number, reason: StopReason, args: StopArgs = null) {
   await db`
     update campaigns set state = 'stopped', stop_reason = ${reason}, stop_args = ${args ? db.json(args) : null}, lease_until = null, wait_until = null
     where id = ${id}`;
@@ -205,6 +205,18 @@ export async function startSending(tx: Sql, c: Locked, senderId: number, now: Da
     return { ok: true, state: "stopped" };
   }
   if (o.refuseOverLimit && segment.description.broken) return refusal("send_segment_broken");
+  if (!o.refuseOverLimit) {
+    // A scheduled start: the stored draft checked again (a teammate's save, a deleted custom field or a segment made
+    // broken since scheduling); not ready → stopped, nobody listed, nothing sent, never resumable.
+    const view = await getCampaignById(c.id, tx);
+    const fail = view && draftProblem(view, await fieldsOf(tx), { id: segment.id, broken: segment.description.broken });
+    const problem = fail ? notReadyProblem(fail.code) : null;
+    if (problem) {
+      await tx`update campaigns set ${begin} where id = ${c.id}`;
+      await stop(tx, c.id, "not_ready", { problem });
+      return { ok: true, state: "stopped" };
+    }
+  }
   const snapshot: SegmentSnapshot = { name: segment.name, summary: segment.description.summary, who: segment.description.who, conditions: segment.description.conditions };
   const people = await reachedPeople(tx, senderId, segment.definition);
   const left = await leftFor(tx, senderId, now, c.id);

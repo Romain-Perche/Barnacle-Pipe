@@ -4,7 +4,7 @@
 // own Message-ID, the recipient lines of the report).
 import { describe, expect, it } from "vitest";
 import {
-  campaignMessageId, canResume, classifyFailure, limitCheck, parseSchedule, recipientLine, scheduleCheck, sendProblems,
+  campaignMessageId, canResume, classifyFailure, limitCheck, notReadyProblem, parseSchedule, recipientLine, scheduleCheck, sendProblems,
   statusLine, stopText, testSubject,
 } from "@/server/campaigns/send-rules";
 
@@ -128,5 +128,24 @@ describe("recipientLine (US4 scenarios 2, 3, 5)", () => {
   it("a hidden person and a deleted one show no name or address", () => {
     expect(recipientLine(row, false)).toEqual({ name: "A private person", address: "", result: "Sent" });
     expect(recipientLine({ ...row, exists: false, name: null, email: "" }, false)).toEqual({ name: "A deleted person", address: "", result: "Sent" });
+  });
+});
+
+// covers SF-157 T039: US3 scenario 8, edge case "Scheduled campaign not ready when it is due".
+describe("not_ready: a scheduled campaign not ready when it is due", () => {
+  const counts = { sent: 0, failed: 0, done: 0, total: 0 };
+  it("three fixed texts, never resumable, shown in the Status", () => {
+    expect(stopText("not_ready", { problem: "still_empty" })).toBe("Something was Still empty when it was due.");
+    expect(stopText("not_ready", { problem: "unknown_tags" })).toBe("It had unknown merge tags when it was due.");
+    expect(stopText("not_ready", { problem: "segment_broken" })).toBe("Its segment referred to something deleted when it was due.");
+    expect(canResume({ state: "stopped", senderId: 1, stopReason: "not_ready" }, 1)).toBe(false);
+    expect(statusLine({ state: "stopped", scheduledFor: null, endedAt: null, stopReason: "not_ready", stopArgs: { problem: "unknown_tags" }, counts }))
+      .toBe("Stopped · It had unknown merge tags when it was due.");
+  });
+  it("notReadyProblem maps the refusal codes", () => {
+    expect(notReadyProblem("send_still_empty")).toBe("still_empty");
+    expect(notReadyProblem("send_unknown_tags")).toBe("unknown_tags");
+    expect(notReadyProblem("send_segment_broken")).toBe("segment_broken");
+    expect(notReadyProblem("send_pick_segment")).toBeNull();
   });
 });
