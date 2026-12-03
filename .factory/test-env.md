@@ -869,3 +869,14 @@
 ## SF-135 (docked email panel)
 - AI review scripts: `.factory/run/scenarios-sf135-{2,3,5,6}.js` (send, fold, leave guard, chips; reply/forward/conversation/narrow; archived, gmail states, drawer).
   Data: `psql crm_dev -f .factory/run/sf129-setup.sql`, `update persons set private=false where id=34`. Panel selector: `aside.emailpanel`.
+
+## SF-157 (campaign sending)
+- Setup: `bash .factory/run/start-app.sh` (:3000), `sudo apt-get install -y faketime`, `echo "@2026-12-03 12:00:00" > /tmp/ft-time && bash .factory/run/start-faketime-app.sh` (:3001,
+  the 15-minute check at a set time), then `rm -rf .fake-gmail && bash .factory/run/reset-db.sh && /usr/lib/postgresql/17/bin/psql -h localhost -U postgres -d crm_dev -qf .factory/run/sf157-setup.sql`
+  (psql is not on PATH). Helpers: `sf157-lib.js`, `sf157-ctl.ts` (reads and steers the fake Gmail: sent, refuseRecipient, refuseKeyAfterSends, slowDown).
+- Scripts in order on the same data (`NODE_PATH=/opt/playwright/node_modules node .factory/run/<file>`, `WS` set for captures):
+  `scenarios-sf157-a.js` (US1 1-4, 6, 9; US2 1-5), `-b.js` (US1 5, 7, 8, 10; US4 2-4; US5 1-5), `-c.js` (US3 1-7, needs :3001),
+  `-e.js` (US6 1-5, US5 6; restarts :3000), `-f.js` (US4 1, 5). Parts D/D2/D3 are edge cases only; B2 repeats B (its person-delete
+  selector timed out on 2026-12-03). All 38 acceptance scenarios pass (second AI review, 2026-12-03).
+- `check-sf157-sched-unknown-tag.js` (after part C): a teammate's save of a scheduled campaign with `{{Bogus tag}}` in the subject
+  is sent raw at its start (no readiness check at start), found by the second AI review.
