@@ -141,6 +141,25 @@
   (`tests/integration/reply-send.test.ts`).
 - Supabase Postgres, SF-130: migration 0022 (`email_sends.reply_message_id`, `on delete set null`), checked on the real
   local PostgreSQL by `tests/integration/reply-migration.test.ts`; no fake.
+- Gmail API, SF-157 additions (campaign sending): `users.messages.send` through the simple media upload, one call per
+  recipient, in the same fake (`FakeGoogleMail`, `src/server/gmail/fake-gmail.ts`) and wrapper (`tests/fakes/gmail.ts`,
+  schema `gmail-api.json` at the commit below; the newest upstream file was identical on 2026-12-03). Reply-To,
+  List-Unsubscribe and List-Unsubscribe-Post are message headers, not API fields. New switches, copying Gmail's error shape
+  (`{ error: { code, message, errors: [{ message, domain, reason }], status } }`): `refuseRecipient(address, on, 400 | 503)`
+  (a send whose To holds the address answers `400 INVALID_ARGUMENT "Invalid To header"` reason `invalidArgument`, or `503
+  UNAVAILABLE` `backendError`), `refuseKeyAfterSends(email, n)` (after n more accepted sends the key is refused, as
+  `refuseKey`); `slowDown(seconds, calls)` now applies to the upload send too (429 `rateLimitExceeded` with Retry-After).
+  `sentMessages` adds `replyTo`, `listUnsubscribe`, `listUnsubscribePost` and `html` (the text/html leaf). Tested in
+  `tests/unit/gmail-fake-campaign.test.ts` (an undeclared `sendAsEmail` query parameter on the upload throws; the 400 /
+  503 answers; the key after n sends) and `tests/integration/campaign-*.test.ts`. `/dev/fake-gmail` shows each message's
+  Reply-To, List-Unsubscribe, List-Unsubscribe-Post and text part, and has "Refuse sends to address" and "Refuse the key
+  after n sends"; `/dev/fake-campaigns` puts n sent campaign emails in a user's last 24 hours, adds n "Fake Bulk Person"
+  people (label "Fake bulk") and runs campaign sending now.
+- Google OAuth 2.0 token endpoint, SF-157: unchanged fake (no public schema on GitHub; RFC 6749 §5.2): the refresh before
+  each campaign email; `refuseKeyAfterSends` makes it answer `invalid_grant`, which stops the campaign
+  (`tests/integration/campaign-failures.test.ts`).
+- Supabase Postgres, SF-157: migration 0024 (sending columns on `campaigns`, table `campaign_recipients`), on the real local
+  PostgreSQL 17 (no public schema on GitHub; no fake). Time is passed to the code as `now` in the tests.
 - Cloud Pub/Sub push (SF-118; Gmail's notices to `POST /gmail/push`): the same fake's `notice(email)` (a Google-signed
   OIDC token by the fake's RSA key, served at the certs URL) and `GmailFake.deliver(email)` (to `receiveGmailPush`, the
   route's own handler), every push body checked against `PubsubMessage` in the schema `pubsub-api.json` (`message`

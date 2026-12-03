@@ -108,6 +108,28 @@ OAuth code flow and database sessions.
   `PreviewPersonPicker.tsx`, `CampaignPreview.tsx` (the email only inside `<iframe sandbox="allow-popups
   allow-popups-to-escape-sandbox" srcDoc>`; never `dangerouslySetInnerHTML`). `next.config.ts` raises the server action
   body limit to 4 MB for pasted HTML.
+- `src/server/campaigns/` SF-157 sending: `send-rules.ts` (pure and client-safe: `DAILY_LIMIT` 1,000 / 24 h, `sendProblems`
+  (Still empty → unknown tags → no segment → broken), `limitCheck`, `scheduleCheck`, `parseSchedule` (UK time, future only),
+  `statusLine` (the Campaigns table's Status), `stopText`, `canResume`, `classifyFailure` (by error name: failed / retry /
+  stop), `campaignMessageId`, `recipientLine`), `email.ts` (pure: `campaignEmail` → subject, HTML with a hidden preheader
+  and the recipient's `unsubscribeLine` (`content.ts`), text part; a test's line goes nowhere), `sending.ts` (`sendPanel`,
+  `chooseSegment` (no version bump), `prepareSend`, `sendNow`, `scheduleCampaign` / `reschedule` / `cancelSchedule` (sender
+  only), `startSending` (locks the campaign then the sender's `users` row; recipients once by `reachedPeople`; the limit
+  through `leftFor`), `startDueCampaigns`, `runCampaignPart` (lease column; stale claims → "Failed · Not known whether it was
+  sent"; each recipient claimed in a committed transaction, checked again, then `sendGmail` outside any transaction),
+  `runCampaignPartFor`, `runCampaignSends` (called first by `runGmailCheck`), `resumeCampaign`, `sendTest`,
+  `stopCampaignsOfSender` (called by `users.deactivate`), `setCampaignPartForTests`), `report.ts` (`getCampaignReport`:
+  recipients through `visiblePerson`, "A private person" / "A deleted person"), `fake-data.ts` (dev and tests:
+  `putEarlierCampaignEmails`, `addBulkPeople`). `campaigns.ts`: state, segment, sender, `isEditable`; a started campaign is
+  never saved (`locked`) or deleted (`campaign_started`); duplicate keeps the segment. Table `campaign_recipients` (one row
+  per person, made when sending starts; `email` blanked by `deletePerson`). `gmail/send.ts`: `GmailUnavailable.kind` /
+  `seconds` (`unavailableFrom`), `replyTo` and `listUnsubscribe` (written by `buildMime`); `google-api.ts`
+  `GoogleUnavailable.status`.
+- `src/app/(app)/campaigns/` SF-157 UI (design A): `SendSection.tsx` (client: // SEND at the top of the editor's left
+  column `.campaign-left`), `SendConfirm.tsx` (client: the box over the page), `CampaignReport.tsx` (a started campaign's
+  read-only page), `CampaignSendRunner.tsx` (client: the sender's open page moves sending on), `RefreshEvery.tsx`,
+  `ResumeButton.tsx`; `[id]/page.tsx` (`maxDuration = 60`) shows the editor for draft / scheduled, else the report.
+  `src/app/dev/fake-campaigns/` (404 unless `isFakeAllowed()`).
 - `src/server/segments/` (SF-120) — saved segments, shared by the whole team: `rules.ts` (pure: `Condition` / `Definition` /
   `Reach` types, `readSegmentForm`, `validateSegmentForm` (ids kept only when among the form options), `readConditions`,
   `describeSegment` (summary, // WHO and // CONDITIONS lines, "(deleted)", `broken`), `formToValues`), `reach.ts` (`reachWhere` on

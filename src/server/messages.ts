@@ -272,7 +272,6 @@ export const messages = {
   report_no_recipients: "Nobody was reached.",
   report_private: "A private person",
   report_deleted: "A deleted person",
-  report_no_conditions: "No conditions: everyone the Who part reaches.",
   recipient_sent: "Sent",
   recipient_failed: "Failed",
   recipient_unknown: "Failed · Not known whether it was sent",

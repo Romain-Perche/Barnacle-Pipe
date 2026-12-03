@@ -1,17 +1,21 @@
 // The fake Gmail mailbox (SF-118 research.md §14, FR-018), development and tests only: pick a user, put a received or
 // sent message in their fake mailbox (with or without delivering its notice), run the 15-minute check, refuse the key,
 // fail renewals, forget history; SF-128: put 100 past conversations, put a message days ago, slow down the next call,
-// make Gmail unreachable; see the mailbox's messages with their labels, the key's status and the watch's.
+// make Gmail unreachable; see the mailbox's messages with their labels, the key's status and the watch's. SF-157: refuse
+// sends to an address, refuse the key after n sends; each message's Reply-To, List-Unsubscribe headers and text part.
 // 404 unless fakes are allowed and Gmail runs on the fake.
 import { notFound } from "next/navigation";
 import { sql } from "@/server/db";
 import { gmailConfig, isFakeAllowed } from "@/server/env";
 import { fakeGmail } from "@/server/gmail/fake-gmail";
+import type { GmailPart } from "@/server/gmail/rules";
 import {
   forgetFakeHistory,
   putFakeMessage,
   putPastConversations,
   refuseFakeKey,
+  refuseFakeKeyAfter,
+  refuseFakeRecipient,
   runFakeCheck,
   slowDownFakeGmail,
   toggleFakeRenewals,
@@ -35,7 +39,17 @@ const DONE: Record<string, string> = {
   slowed: "The next Gmail call will ask to slow down for 30 seconds.",
   unreachable_on: "Gmail can't be reached.",
   unreachable_off: "Gmail can be reached again.",
+  no_address: "Type an address first.",
+  recipient_refused: "Gmail now refuses emails to that address.",
+  recipient_ok: "Gmail accepts emails to that address again.",
+  key_after: "Google will refuse this user's key after that many more sends.",
 };
+
+// SF-157: the text/plain part of a message (the campaign email's unsubscribe address readable).
+function textOf(part: GmailPart): string {
+  if (part.parts) return part.parts.map(textOf).find((t) => t !== "") ?? "";
+  return part.mimeType === "text/plain" && !part.filename && part.body?.data ? Buffer.from(part.body.data, "base64url").toString("utf8") : "";
+}
 
 export default async function FakeGmailPage({ searchParams }: Props) {
   if (!isFakeAllowed() || gmailConfig().mode !== "fake") notFound();
@@ -118,6 +132,36 @@ export default async function FakeGmailPage({ searchParams }: Props) {
               </button>
             </form>
           </div>
+          <h2>Campaign sending switches</h2>
+          <p className="hint">
+            Refused addresses: {fake.refusedRecipientList().map((r) => `${r.address} (${r.status})`).join(", ") || "none"} · Key refused after:{" "}
+            {fake.refuseKeyAfterList().map((r) => `${r.email} in ${r.n} sends`).join(", ") || "never"}
+          </p>
+          <form action={refuseFakeRecipient} className="form-acts">
+            {userField}
+            <label className="field">
+              <span>Refuse sends to address</span>
+              <input className="input" name="address" type="email" placeholder="fake.bulk.1@fake.example" />
+            </label>
+            <select className="input" name="how" defaultValue="400">
+              <option value="400">Refuse (400)</option>
+              <option value="503">Unavailable (503)</option>
+              <option value="off">Accept again</option>
+            </select>
+            <button className="btn" type="submit">
+              [ APPLY ]
+            </button>
+          </form>
+          <form action={refuseFakeKeyAfter} className="form-acts">
+            {userField}
+            <label className="field">
+              <span>Refuse the key after n sends</span>
+              <input className="input" name="n" type="number" min={1} defaultValue={1} />
+            </label>
+            <button className="btn" type="submit">
+              [ REFUSE THE KEY AFTER N SENDS ]
+            </button>
+          </form>
           <h2>Put in a message</h2>
           <form action={putFakeMessage} className="stack">
             {userField}
@@ -202,7 +246,18 @@ export default async function FakeGmailPage({ searchParams }: Props) {
                   <td>{new Date(Number(m.internalDate)).toISOString()}</td>
                   <td>{head(m, "from")}</td>
                   <td>{head(m, "to")}</td>
-                  <td>{head(m, "subject")}</td>
+                  <td>
+                    {head(m, "subject")}
+                    {head(m, "reply-to") && <div>{`Reply-To ${head(m, "reply-to")}`}</div>}
+                    {head(m, "list-unsubscribe") && <div>{`List-Unsubscribe ${head(m, "list-unsubscribe")}`}</div>}
+                    {head(m, "list-unsubscribe-post") && <div>{`List-Unsubscribe-Post ${head(m, "list-unsubscribe-post")}`}</div>}
+                    {textOf(m.payload) && (
+                      <details>
+                        <summary>Text</summary>
+                        <pre style={{ whiteSpace: "pre-wrap" }}>{textOf(m.payload)}</pre>
+                      </details>
+                    )}
+                  </td>
                   <td>{m.labelIds.join(", ")}</td>
                   <td>
                     {`thread ${m.threadId}`}
