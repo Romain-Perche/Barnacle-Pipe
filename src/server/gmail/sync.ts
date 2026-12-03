@@ -2,7 +2,7 @@
 // syncConnection: one run at a time per connection through a lease column (no lock across network calls, no session
 // state), Gmail's history since history_id (or, when Gmail no longer has it, a listing since the last sync), the pure
 // decideCopy, then one transaction per stored message. Unique indexes keep every message once per account.
-// runGmailCheck: the 15-minute job (/cron/gmail): every working connection, then the daily watch renewal; SF-124: then
+// runGmailCheck: the 15-minute job (/cron/gmail): SF-157: campaign sending first (runCampaignSends); every working connection, then the daily watch renewal; SF-124: then
 // its calendar sync and the daily renewal of its Calendar notice channel (runCalendarCheck); SF-128: then the running
 // past-email fetches (runPastFetches). SF-127: storeMessage processes each stored email (processMessage); runGmailCheck
 // first links the emails not processed yet (catchUpEmails). SF-129: storeMessage also runs for a message already stored
@@ -30,8 +30,10 @@ import { catchUpEmails, processMessage } from "@/server/emails/process";
 import { runPastFetches } from "@/server/gmail/past";
 import { completePendingSend } from "@/server/emails/compose";
 import { placePendingReply } from "@/server/emails/reply";
+import { runCampaignSends } from "@/server/campaigns/sending";
 
 const LEASE_MS = 2 * 60 * 1000;
+const CAMPAIGN_BUDGET_MS = 120_000;
 export const MAX_GETS_PER_RUN = 300;
 const BATCH = 50;
 const CATCH_UP_MARGIN_MS = 60 * 60 * 1000;
@@ -285,6 +287,12 @@ export async function runGmailCheck(now = new Date()): Promise<void> {
   try {
     // SF-127: emails copied before email on the timeline (or whose processing failed) are linked first.
     await catchUpEmails();
+  } catch {
+    // Never stops the check.
+  }
+  try {
+    // SF-157: scheduled campaigns whose time has come start, and sending campaigns go on (at most 2 minutes).
+    await runCampaignSends(now, Date.now() + CAMPAIGN_BUDGET_MS);
   } catch {
     // Never stops the check.
   }

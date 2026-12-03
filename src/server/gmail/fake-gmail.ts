@@ -66,6 +66,10 @@ export type FakeState = {
   sentBcc?: Record<string, string>;
   // SF-130 (tests): messages.attachments.get answers 503 (a forwarded attachment Gmail can't give right now).
   failAttachments?: boolean;
+  // SF-157 (tests and /dev/fake-gmail): a send whose To holds one of these addresses answers this status (400: Gmail
+  // refuses that email; 503: Gmail can't take it right now); after `n` more accepted sends a user's key is refused.
+  refusedRecipients?: Record<string, number>;
+  refuseKeyAfter?: Record<string, number>;
 } & CalendarState; // SF-124: the fake Google Calendar (src/server/calendar/fake-calendar.ts)
 
 export interface StateStore {
@@ -131,6 +135,19 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=UTF-8", ...headers } });
 }
 const oauthError = (status: number, error: string, description?: string) => json(status, description ? { error, error_description: description } : { error });
+function refuseKeyIn(s: FakeState, email: string) {
+  const who = email.trim().toLowerCase();
+  for (const t of Object.values(s.refresh)) if (t.email === who && t.status === "active") t.status = "refused";
+  for (const t of Object.values(s.access)) if (t.email === who) t.dead = true;
+}
+
+// Gmail's 429 answer to a user going too fast (SF-128), with Retry-After.
+const slowDownAnswer = (seconds: number) =>
+  json(
+    429,
+    { error: { code: 429, message: "Too many concurrent requests for user.", errors: [{ message: "Too many concurrent requests for user.", domain: "usageLimits", reason: "rateLimitExceeded" }], status: "RESOURCE_EXHAUSTED" } },
+    { "retry-after": String(seconds) },
+  );
 const gmailError = (code: number, status: string, message: string, reason: string) =>
   json(code, { error: { code, message, errors: [{ message, domain: "global", reason }], status } });
 const b64url = (b: Buffer | string) => Buffer.from(b).toString("base64url");
@@ -223,9 +240,10 @@ export function readRelated(contentType: string, body: string): { type: string; 
 
 // SF-129: what tests read back from a sent message (sentMessages).
 // SF-130: In-Reply-To and References as written (References unfolded).
+// SF-157: Reply-To, List-Unsubscribe, List-Unsubscribe-Post and the text/html leaf.
 export type SentMessage = {
   id: string; threadId: string; from: string; to: string; cc: string; bcc: string; subject: string; messageId: string; text: string;
-  inReplyTo: string; references: string;
+  inReplyTo: string; references: string; replyTo: string; listUnsubscribe: string; listUnsubscribePost: string; html: string;
   attachments: { name: string; type: string; bytes: Buffer }[];
 };
 
@@ -292,11 +310,28 @@ export class FakeGoogleMail {
   }
   // Google stops accepting this user's key: refresh answers invalid_grant, its access tokens answer 401.
   refuseKey(email: string) {
-    const who = email.trim().toLowerCase();
+    this.change((s) => refuseKeyIn(s, email));
+  }
+  // SF-157: Gmail refuses every email sent to `address` (400 INVALID_ARGUMENT "Invalid To header"), or with status 503
+  // can't take it right now; `on` false lifts it.
+  refuseRecipient(address: string, on = true, status: 400 | 503 = 400) {
+    const key = address.trim().toLowerCase();
     this.change((s) => {
-      for (const t of Object.values(s.refresh)) if (t.email === who && t.status === "active") t.status = "refused";
-      for (const t of Object.values(s.access)) if (t.email === who) t.dead = true;
+      s.refusedRecipients ??= {};
+      if (on) s.refusedRecipients[key] = status;
+      else delete s.refusedRecipients[key];
     });
+  }
+  // SF-157: after `n` more accepted sends by this user, their key is refused (as refuseKey).
+  refuseKeyAfterSends(email: string, n: number) {
+    const who = email.trim().toLowerCase();
+    this.change((s) => void ((s.refuseKeyAfter ??= {})[who] = n));
+  }
+  refusedRecipientList(): { address: string; status: number }[] {
+    return Object.entries(this.state().refusedRecipients ?? {}).map(([address, status]) => ({ address, status }));
+  }
+  refuseKeyAfterList(): { email: string; n: number }[] {
+    return Object.entries(this.state().refuseKeyAfter ?? {}).map(([email, n]) => ({ email, n }));
   }
   // SF-128: Gmail asks to slow down: the next `calls` Gmail API calls answer 429 rateLimitExceeded with Retry-After.
   slowDown(seconds: number, calls = 1) {
@@ -697,7 +732,28 @@ export class FakeGoogleMail {
       if (!a || a.dead || a.expires < this.now()) return gmailError(401, "UNAUTHENTICATED", "Request had invalid authentication credentials.", "authError");
       if (!a.scopes.includes(MODIFY) && !a.scopes.includes(SEND)) return gmailError(403, "PERMISSION_DENIED", "Request had insufficient authentication scopes.", "insufficientPermissions");
       if (text === "") return gmailError(400, "INVALID_ARGUMENT", "Missing message", "invalidArgument");
-      return this.storeSent(s, a.email, text, askedThread);
+      if (s.slowDown && s.slowDown.calls > 0) {
+        const { seconds } = s.slowDown;
+        s.slowDown.calls -= 1;
+        if (s.slowDown.calls <= 0) s.slowDown = null;
+        return slowDownAnswer(seconds);
+      }
+      const to = (/^to:(.*)$/im.exec(text.split(/\r?\n\r?\n/)[0])?.[1] ?? "").toLowerCase();
+      const refused = Object.entries(s.refusedRecipients ?? {}).find(([addr]) => to.includes(addr));
+      if (refused) {
+        return refused[1] === 503
+          ? gmailError(503, "UNAVAILABLE", "The service is currently unavailable.", "backendError")
+          : gmailError(400, "INVALID_ARGUMENT", "Invalid To header", "invalidArgument");
+      }
+      const answer = this.storeSent(s, a.email, text, askedThread);
+      const left = s.refuseKeyAfter?.[a.email];
+      if (left !== undefined) {
+        if (left <= 1) {
+          delete s.refuseKeyAfter![a.email];
+          refuseKeyIn(s, a.email);
+        } else s.refuseKeyAfter![a.email] = left - 1;
+      }
+      return answer;
     });
   }
 
@@ -713,6 +769,7 @@ export class FakeGoogleMail {
         else leaves.push(p);
       })(msg.payload);
       const textPart = leaves.find((p) => p.mimeType === "text/plain" && !p.filename);
+      const htmlPart = leaves.find((p) => p.mimeType === "text/html" && !p.filename);
       return {
         id: msg.id,
         threadId: msg.threadId,
@@ -724,7 +781,11 @@ export class FakeGoogleMail {
         messageId: get("Message-ID"),
         inReplyTo: get("In-Reply-To"),
         references: get("References"),
+        replyTo: get("Reply-To"),
+        listUnsubscribe: get("List-Unsubscribe"),
+        listUnsubscribePost: get("List-Unsubscribe-Post"),
         text: textPart?.body?.data ? Buffer.from(textPart.body.data, "base64url").toString("utf8") : "",
+        html: htmlPart?.body?.data ? Buffer.from(htmlPart.body.data, "base64url").toString("utf8") : "",
         attachments: leaves
           .filter((p) => p.filename)
           .map((p) => ({ name: p.filename!, type: p.mimeType ?? "", bytes: Buffer.from(s.attachmentData?.[`${msg.id}/${p.body?.attachmentId}`] ?? "", "base64url") })),
@@ -747,11 +808,7 @@ export class FakeGoogleMail {
         const { seconds } = s.slowDown;
         s.slowDown.calls -= 1;
         if (s.slowDown.calls <= 0) s.slowDown = null;
-        return json(
-          429,
-          { error: { code: 429, message: "Too many concurrent requests for user.", errors: [{ message: "Too many concurrent requests for user.", domain: "usageLimits", reason: "rateLimitExceeded" }], status: "RESOURCE_EXHAUSTED" } },
-          { "retry-after": String(seconds) },
-        );
+        return slowDownAnswer(seconds);
       }
       const box = this.box(s, a.email);
       const q = url.searchParams;

@@ -530,6 +530,18 @@
         "src/server/emails/attachments.ts",
         "src/app/(app)/emails/attachments/[id]/download/route.ts"
       ]
+    },
+    {
+      "id": "campaign-sending",
+      "label": "Campaign sending",
+      "zone": "app",
+      "group": "campaigns",
+      "sources": [
+        "src/server/campaigns/sending.ts",
+        "src/server/campaigns/email.ts",
+        "src/server/campaigns/send-rules.ts",
+        "src/app/(app)/campaigns/CampaignSendRunner.tsx"
+      ]
     }
   ],
   "stores": [
@@ -782,7 +794,9 @@
       "zone": "app",
       "group": "campaigns",
       "sources": [
-        "migrations/0015_campaigns.sql"
+        "migrations/0015_campaigns.sql",
+        "migrations/0024_campaign_sending.sql",
+        "migrations/0025_campaign_not_ready.sql"
       ]
     },
     {
@@ -3008,6 +3022,72 @@
       "sources": [
         "src/app/(app)/records/email-actions.ts",
         "src/server/emails/reply.ts"
+      ]
+    },
+    {
+      "from": "staff",
+      "to": "campaign-sending",
+      "data": "send, schedule, resume, test email requests",
+      "sources": [
+        "src/app/(app)/campaigns/actions.ts"
+      ]
+    },
+    {
+      "from": "campaign-sending",
+      "to": "staff",
+      "data": "send panel, report, status",
+      "sources": [
+        "src/app/(app)/campaigns/CampaignReport.tsx"
+      ]
+    },
+    {
+      "from": "campaign-sending",
+      "to": "campaigns-table",
+      "data": "send state, recipients, claims, schedule",
+      "sources": [
+        "src/server/campaigns/sending.ts",
+        "migrations/0024_campaign_sending.sql"
+      ]
+    },
+    {
+      "from": "campaigns-table",
+      "to": "campaign-sending",
+      "data": "draft, segment, recipient rows",
+      "sources": [
+        "src/server/campaigns/sending.ts"
+      ]
+    },
+    {
+      "from": "persons-table",
+      "to": "campaign-sending",
+      "data": "segment recipients and merge values",
+      "sources": [
+        "src/server/segments/reach.ts"
+      ]
+    },
+    {
+      "from": "campaign-sending",
+      "to": "gmail-send",
+      "data": "one personalised email per recipient",
+      "sources": [
+        "src/server/campaigns/sending.ts",
+        "src/server/gmail/send.ts"
+      ]
+    },
+    {
+      "from": "gmail-send",
+      "to": "email-recipient",
+      "data": "campaign email with unsubscribe link",
+      "sources": [
+        "src/server/gmail/send.ts"
+      ]
+    },
+    {
+      "from": "gmail-sync",
+      "to": "campaign-sending",
+      "data": "15-minute run of due and running campaigns",
+      "sources": [
+        "src/server/gmail/sync.ts"
       ]
     }
   ]

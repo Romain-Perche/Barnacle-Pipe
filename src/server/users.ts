@@ -6,6 +6,7 @@ import { revokeAllSessions } from "@/server/auth/session";
 import { sql, type Sql } from "@/server/db";
 import { afterGmailForgotten, forgetGmailInTx, type Forgotten } from "@/server/gmail/connections";
 import { deleteConnection } from "@/server/pipedrive/connection";
+import { stopCampaignsOfSender } from "@/server/campaigns/sending";
 
 export type UserRow = {
   id: number;
@@ -100,6 +101,9 @@ export async function deactivate(actorId: number, userId: number): Promise<Chang
   let gmailKey: Forgotten | null = null;
   const result = await asAdmin(actorId, async (db) => {
     if (userId === actorId) throw new Refused("self_deactivate");
+    // SF-157: their scheduled, sending and stopped campaigns stop for good (before the users row is changed: campaign
+    // sending locks a campaign, then its sender's row).
+    await stopCampaignsOfSender(db, userId);
     await update(db, userId, { status: "deactivated" });
     await revokeAllSessions(userId, db);
     // SF-117 FR-003: users are never deleted, so their Pipedrive token is (nobody else may use it).

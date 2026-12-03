@@ -3,12 +3,15 @@
 // [ DUPLICATE ] [ DELETE ]), // DETAILS and // CONTENT · LAYOUT / PASTE HTML on the left, // PREVIEW FOR on the right.
 // The preview follows what is typed without saving: tags are filled in the browser with the values the server gave for
 // the chosen person. A refused save keeps everything typed (the state is never reset from the answer).
+// SF-157: the left column starts with // SEND (SendSection), then the form; while what is typed differs from what was
+// last saved, // SEND says only saved changes are sent. A started campaign's save is refused ("locked").
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
 import {
   LAYOUTS, blockTexts, blocksToHtml, keepTags, layoutBlocks, type Block, type Content, type LayoutKey,
 } from "@/server/campaigns/content";
 import type { CampaignView } from "@/server/campaigns/campaigns";
+import type { SendPanel } from "@/server/campaigns/sending";
 import { blockFill, fillHtml, fillText, resolver, unknownTags, type MergeField, type PreviewValues } from "@/server/campaigns/merge";
 import { CAMPAIGN_LIMITS, stillEmpty } from "@/server/campaigns/rules";
 import { messages } from "@/server/messages";
@@ -17,6 +20,7 @@ import { BlockList, type KeyedBlock, type Track } from "./BlockList";
 import { CampaignPreview } from "./CampaignPreview";
 import { MergeTagMenu } from "./MergeTagMenu";
 import { PreviewPersonPicker } from "./PreviewPersonPicker";
+import { SendSection } from "./SendSection";
 
 type Kind = "none" | "blocks" | "html";
 type Target = { el: HTMLInputElement | HTMLTextAreaElement; set: (v: string) => void };
@@ -49,7 +53,10 @@ function Confirm({ text, onYes, onNo }: { text: string; onYes: () => void; onNo:
   );
 }
 
-export function CampaignEditor({ view, fields }: { view: CampaignView; fields: MergeField[] }) {
+// What a save stores, to tell whether anything typed is not saved yet.
+type Snapshot = { name: string; senderName: string; replyTo: string; subject: string; previewText: string; kind: Kind; blocks: string; html: string };
+
+export function CampaignEditor({ view, fields, send, notice }: { view: CampaignView; fields: MergeField[]; send: SendPanel; notice?: string }) {
   const keys = useRef(0);
   const nextKey = () => ++keys.current;
   const keyed = (list: Block[]): KeyedBlock[] => list.map((block) => ({ key: nextKey(), block }));
@@ -70,6 +77,17 @@ export function CampaignEditor({ view, fields }: { view: CampaignView; fields: M
   const [values, setValues] = useState<PreviewValues | null>(null);
   const [state, formAction, pending] = useActionState(saveCampaignAction, null);
   const target = useRef<Target | null>(null);
+  const snapshotOf = (o: { name: string; senderName: string; replyTo: string; subject: string; previewText: string; kind: Kind; blocks: Block[]; html: string }): Snapshot => ({
+    name: o.name.trim(), senderName: o.senderName.trim(), replyTo: o.replyTo.trim(), subject: o.subject.trim(), previewText: o.previewText.trim(),
+    kind: o.kind === "blocks" && o.blocks.length === 0 ? "none" : o.kind, blocks: o.kind === "blocks" ? JSON.stringify(o.blocks) : "", html: o.kind === "html" ? o.html : "",
+  });
+  const [savedSnap, setSavedSnap] = useState<Snapshot>(() =>
+    snapshotOf({
+      name: view.name, senderName: view.senderName, replyTo: view.replyTo, subject: view.subject, previewText: view.previewText,
+      kind: view.content?.kind ?? "none", blocks: view.content?.kind === "blocks" ? view.content.blocks : [], html: view.content?.kind === "html" ? view.content.html : "",
+    }),
+  );
+  const submitted = useRef<Snapshot | null>(null);
   const subjectRef = useRef<HTMLInputElement>(null);
 
   // Take what an accepted save returns: the new version, the links of its tags, and the chosen person's values again.
@@ -79,6 +97,7 @@ export function CampaignEditor({ view, fields }: { view: CampaignView; fields: M
     seen.current = state.seq;
     if (!state.ok) return;
     setSaved({ name: name.trim(), version: state.version, lastEdited: state.lastEdited, links: state.links });
+    if (submitted.current) setSavedSnap(submitted.current);
     if (person && state.previewPersonId === person.id) {
       if (state.preview) setValues(state.preview);
       else {
@@ -115,6 +134,8 @@ export function CampaignEditor({ view, fields }: { view: CampaignView; fields: M
     [kind, blockList, html, ctx],
   );
   const empty = stillEmpty({ senderName, subject, content });
+  const current = snapshotOf({ name, senderName, replyTo, subject, previewText, kind, blocks: blockList, html });
+  const dirty = JSON.stringify(current) !== JSON.stringify(savedSnap);
   const errors = state && !state.ok ? state.errors : {};
   const showChooser = kind === "none" || (kind === "blocks" && blocks.length === 0) || choosing;
 
@@ -139,7 +160,7 @@ export function CampaignEditor({ view, fields }: { view: CampaignView; fields: M
   return (
     <>
       <div className="label">
-        <span className="c">//</span> {messages.campaign_kind} · <span className="status">{messages.campaign_status_draft}</span>
+        <span className="c">//</span> {messages.campaign_kind} · <span className="status">{view.state === "scheduled" ? messages.campaign_status_scheduled : messages.campaign_status_draft}</span>
       </div>
       <div className="page-head">
         <div>
@@ -163,6 +184,11 @@ export function CampaignEditor({ view, fields }: { view: CampaignView; fields: M
       </div>
 
       <div className="campaign-notes" aria-live="polite">
+        {notice && (
+          <p className="notice" role="status">
+            {notice}
+          </p>
+        )}
         {errors.form && <p className="err">{errors.form}</p>}
         {state?.ok && <p className="notice">{state.message}</p>}
         {empty.length > 0 && (
@@ -180,6 +206,8 @@ export function CampaignEditor({ view, fields }: { view: CampaignView; fields: M
       </div>
 
       <div className="campaign-two">
+        <div className="campaign-left">
+        <SendSection campaignId={view.id} panel={send} person={person} dirty={dirty} />
         <form
           id={FORM_ID}
           className="campaign-form"
@@ -187,6 +215,7 @@ export function CampaignEditor({ view, fields }: { view: CampaignView; fields: M
           onSubmit={(e) => {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
+            submitted.current = current;
             startTransition(() => formAction(fd));
           }}
         >
@@ -293,6 +322,7 @@ export function CampaignEditor({ view, fields }: { view: CampaignView; fields: M
             <BlockList blocks={blocks} onChange={setBlocks} errors={errors} track={track} nextKey={nextKey} />
           )}
         </form>
+        </div>
 
         <section className="campaign-preview" aria-label="Preview">
           <div className="label sect">

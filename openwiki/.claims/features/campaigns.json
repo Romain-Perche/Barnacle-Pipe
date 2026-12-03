@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4ed24f4248631c605878a257af5cae85f6498c36f062419b7c3f7d8a8bec0f6c",
+  "pageVersion": "sha256:8714fe10c850b4a61d8392f34eb96a1359fb89d5307e611df0bae7113084c555",
   "claims": [
     {
       "id": "claim_22f80d74680e41e08ad78f3ec3682e1d",
       "statement": "saveCampaign locks the draft row, refuses a save when the version differs, and works out merge_links on the server.",
       "evidence": [
         {
-          "resource": "repo://src/server/campaigns/campaigns.ts#L94-L130",
-          "version": "repo-lines-v1:sha256:76e6c34ef33c99d50f059195896a68e123f2bcc722f455dcf0e1b479e40a3d67:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2NjNiZDJhM2Q5ZDEyN2M2ODA2ZGZmNDM3MWJmNDhkMWVmOTcyYmE5ZDYyYzM2ZmEzMTdkMjRkNzg2MTk1ZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5NmMzN2I0MThiN2Q4N2ZkMmYyOGUzMDBhMDI1ZmU0Mzc4N2ExM2EzMjIyYzcyZTYwMjdmYjg2N2NiNjQwN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhODQ5MzUyMzQ1Yzc4YjIyNzliZjc0OTkxMmRmNWYwZjFlZTZjZjBiMDkyNmJmZjk5YjJjNGZjNGVhMTM4NzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlNTk4ZTFiNjg4ZDJhZWQxMzc4NjgwODU5YTdmNjQ3MWExMzMzZmY0ZGYxNDZiZjNiNDFkMTYyZWMwYTA1Y2YifQ"
+          "resource": "repo://src/server/campaigns/campaigns.ts#L140-L170",
+          "version": "repo-lines-v1:sha256:55c0e5e8706d2dd864ec4ad56780100161518eedcf3002b6c4d0d2409f45bbf3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3ZGU0NzVjNWQ3NGZmYTM0ZjhiOTg4ZWI4ZDFkODZjMjJmODUwMjJiYzU4M2I4MzdiMjBlNWZmMTUyNjViYzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4ODdkZjUwZDRkNDUwZTljNjRmYzk0Nzc2MmVjYjEzZWE3NDRhY2RlODcwZWIzMGViMTg4ZTJkODVmMjQzYmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1NzdjY2Q5ZmM5MTkxYjllODU3NWQzOWJjMzlmOGFmMWEwOTUwYTRjOTViNjVjNGZjYmQ2OGFjMjU0ZWQ5OGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmNjFhZGU4NGFmZGI5YjU3YmIzMzI1NWY1YTliOGM2NTgxY2RhYjk0ZjRiYTcyMjRiNjUyYjUyY2QwZWU4YjQifQ"
         }
       ]
     },
@@ -21,10 +21,24 @@
           "version": "repo-file-v1:sha256:bb6f46502a55eaca1d2d61ae9544c2641832abb33a659dc8e34694218d688666"
         }
       ]
+    },
+    {
+      "id": "claim_8575a53768334bf1bc92bd501ef9ddde",
+      "statement": "Campaign sending claims each recipient in a committed transaction, then calls sendGmail outside any transaction; the daily limit is 1,000 emails per 24 hours.",
+      "evidence": [
+        {
+          "resource": "repo://src/server/campaigns/send-rules.ts",
+          "version": "repo-file-v1:sha256:922ee385fade4a4ec968fc073b097e5c3a3da97a9bda92d4a64f22394f184193"
+        },
+        {
+          "resource": "repo://src/server/campaigns/sending.ts",
+          "version": "repo-file-v1:sha256:9accf381b6f376df20dab056ff345cade9a32b85d96e11c4b6188d082dc85269"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-24T18:25:19.853Z"
+    "at": "2026-12-03T12:32:04.016Z"
   }
 }

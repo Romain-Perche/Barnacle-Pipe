@@ -513,6 +513,28 @@ table.campaigns-list .acts form + a { margin-left: 14px; }
 @media (max-width: 720px) { .f2 { grid-template-columns: 1fr; } }
 .field-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); }
 .content-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+/* SF-157: // SEND at the top of a draft's left column (design A), the confirmation box, a started campaign's report. */
+.campaign-left { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.send-section { display: flex; flex-direction: column; gap: 10px; }
+.send-section .label.sect.first { border-top: 0; margin: 0; padding-top: 0; }
+.send-section p { margin: 0; }
+.send-section .em { color: var(--muted); font-size: 14px; }
+.send-section .segment-pick { display: flex; align-items: flex-end; gap: 8px; }
+.send-section .segment-pick .field { flex: 1; }
+.send-section .acts-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.send-section .send-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.send-section .send-row .field { width: auto; }
+.send-section .scheduled-line { font-weight: 600; }
+.send-section > .btn { align-self: flex-start; }
+.send-confirm h2 { font-size: 18px; line-height: 1.3; margin: 6px 0 10px; overflow-wrap: anywhere; }
+.send-confirm .em { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+.send-confirm .ferr { margin: 0 0 12px; }
+.report-strip { margin-top: 16px; flex-wrap: wrap; }
+.report-strip > div { min-width: 120px; }
+.report-segment { margin: 0; }
+table.recipients td.result.failed { color: var(--danger); }
+.resume-form { display: inline-flex; flex-direction: column; gap: 6px; margin: 0; }
+td .resume-form { margin-left: 10px; }
 .content-head .btn.link { font-size: 11px; letter-spacing: 0.25em; color: var(--muted); }
 .content-head .btn.link.on { color: var(--blue); }
 .tagmenu { position: relative; display: inline-block; letter-spacing: normal; text-transform: none; }

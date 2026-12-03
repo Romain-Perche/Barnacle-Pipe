@@ -82,14 +82,27 @@ export type SegmentView = {
   updatedBy: string; updatedAt: Date;
 };
 
-export async function getSegment(viewerId: number, id: number): Promise<SegmentView | null> {
-  const [r] = await sql<SegmentRow[]>`select ${COLUMNS(sql)} from segments s join users u on u.id = s.updated_by where s.id = ${id}`;
+export type StoredSegment = {
+  id: number; name: string; version: number; definition: Definition; description: Description; updatedBy: string; updatedAt: Date;
+};
+
+// SF-157: one stored segment with its description, read on the given transaction (`lock`: `for share`, so it cannot be
+// changed or deleted until the transaction ends). Shared by the segment page and campaign sending.
+export async function readStoredSegment(db: Sql, id: number, o: { lock?: boolean } = {}): Promise<StoredSegment | null> {
+  const [r] = await db<SegmentRow[]>`
+    select ${COLUMNS(db)} from segments s join users u on u.id = s.updated_by where s.id = ${id} ${o.lock ? db`for share of s` : db``}`;
   if (!r) return null;
-  const fields = await listFields("person");
+  const fields = await listFields("person", db);
   const definition = definitionOf(r);
-  const description = describeSegment(definition, await loadNames([definition], fields));
-  const reach = await countReach(viewerId, definition, sql, fields);
-  return { id: r.id, name: r.name, version: r.version, definition, description, reach, updatedBy: r.updated_by_name, updatedAt: r.updated_at };
+  const description = describeSegment(definition, await loadNames([definition], fields, db));
+  return { id: r.id, name: r.name, version: r.version, definition, description, updatedBy: r.updated_by_name, updatedAt: r.updated_at };
+}
+
+export async function getSegment(viewerId: number, id: number): Promise<SegmentView | null> {
+  const s = await readStoredSegment(sql, id);
+  if (!s) return null;
+  const reach = await countReach(viewerId, s.definition, sql);
+  return { ...s, reach };
 }
 
 // The options of the add / edit form (research.md §8). `def`: the stored definition of the segment being edited, whose

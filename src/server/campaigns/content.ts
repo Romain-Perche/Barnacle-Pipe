@@ -252,6 +252,11 @@ const FRAME_HEAD =
 // The stand-in unsubscribe line every campaign email ends with: its link has no address and does nothing (research.md §9).
 export const UNSUBSCRIBE_LINE = `<p style="max-width:600px;margin:32px auto 0;font-family:Arial, Helvetica, sans-serif;font-size:12px;color:#6b7280;text-align:center">${messages.campaign_unsubscribe_line} <a>${messages.campaign_unsubscribe}</a></p>`;
 
+// SF-157: the same line in a sent campaign email, its link the recipient's own unsubscribe page (escaped).
+export function unsubscribeLine(url: string): string {
+  return UNSUBSCRIBE_LINE.replace("<a>", `<a href="${escapeHtml(url)}">`);
+}
+
 // The document of the sandboxed preview frame: the CSP (no script, frame, form or fetch; images, styles and fonts may
 // load) and <base target="_blank"> come before the content, so the content cannot change them.
 export function frameDocument(contentHtml: string, unsubscribeHtml: string = UNSUBSCRIBE_LINE): string {

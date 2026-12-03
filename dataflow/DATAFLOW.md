@@ -57,12 +57,13 @@ flowchart LR
     n16 -->|"events, sync tokens"| n7
     n7 -->|"event and channel requests"| n16
     n7 -->|"2 flows"| n2
-    n1 -->|"campaign list, editor and live preview"| n21
+    n1 -->|"one personalised email per recipient"| n7
+    n1 -->|"2 flows"| n21
     n8 -->|"label changes seen on deals"| n5
     n17 -->|"2 flows"| n7
     n12 -->|"4 flows"| n2
     n8 -->|"custom inputs, values, filters"| n4
-    n2 -->|"2 flows"| n1
+    n2 -->|"3 flows"| n1
     n2 -->|"2 flows"| n10
     n5 -->|"7 flows"| n4
     n4 -->|"9 flows"| n5
@@ -83,6 +84,8 @@ flowchart LR
     n2 -->|"file rows visible to the user"| n6
     n20 -->|"tokens, profile, messages"| n7
     n7 -->|"OAuth and Gmail requests"| n20
+    n7 -->|"campaign email with unsubscribe link"| n19
+    n7 -->|"15-minute run of due and running campaigns"| n1
     n12 -->|"auth code, PKCE verifier, client id and secret"| n22
     n12 -->|"2 flows"| n21
     n22 -->|"access token, then email, domain and name"| n12
@@ -108,7 +111,7 @@ flowchart LR
     n12 -->|"signed-in user"| n9
     n2 -->|"4 flows"| n12
     n21 -->|"7 flows"| n8
-    n21 -->|"campaign forms, blocks, preview person"| n1
+    n21 -->|"2 flows"| n1
     n21 -->|"deal form fields, board drags"| n4
     n21 -->|"5 flows"| n7
     n21 -->|"4 flows"| n12
@@ -139,7 +142,7 @@ flowchart LR
 
 | Subsystem | What it does | Parts |
 |---|---|---|
-| Campaigns | Team-shared email campaign drafts: details, content blocks, merge tags and a live preview. | Campaign editor, Postgres campaigns |
+| Campaigns | Team-shared email campaign drafts: details, content blocks, merge tags and a live preview. | Campaign sending, Campaign editor, Postgres campaigns |
 | Database | The Postgres tables every part reads and writes: users, sessions, the user change log and applied migrations. | Postgres activities, lead_sources and labels tables, Custom fields and choices, Custom values, File rows, uploads and cleanup, organisations table, persons, emails, phones and person_labels tables, schema_migrations table, sessions table (token hashes), timeline_events table, user_changes log, users table |
 | Database commands | Command-line tools that apply SQL migrations and load fake data into Postgres. | db:migrate command, SQL migration files, db:seed command (fake data) |
 | Deals | Pipelines, stages and the deal board, with deals kept private by their person. | Deals board and deal pages, Pipelines admin |
@@ -187,8 +190,8 @@ flowchart LR
         n16["Supabase Storage"]
     end
     n1 -->|"61 flows"| n4
-    n1 -->|"14 flows"| n13
-    n4 -->|"36 flows"| n1
+    n1 -->|"15 flows"| n13
+    n4 -->|"37 flows"| n1
     n5 -->|"4 flows"| n1
     n2 -->|"3 flows"| n1
     n6 -->|"events, sync tokens"| n1
@@ -202,6 +205,7 @@ flowchart LR
     n1 -->|"2 flows"| n16
     n11 -->|"tokens, profile, messages"| n1
     n1 -->|"OAuth and Gmail requests"| n11
+    n1 -->|"2 flows"| n9
     n1 -->|"auth code, PKCE verifier, client id and secret"| n14
     n14 -->|"access token, then email, domain and name"| n1
     n3 -->|"15 flows"| n4
@@ -209,10 +213,9 @@ flowchart LR
     n12 -->|"SQL migration text"| n3
     n15 -->|"people, organisations, deals, notes, activities, files"| n1
     n1 -->|"token header, page requests"| n15
-    n13 -->|"21 flows"| n1
+    n13 -->|"22 flows"| n1
     n13 -->|"file contents (PUT to signed address)"| n16
     n16 -->|"2 flows"| n1
-    n1 -->|"unsubscribe confirmation page"| n9
     n1 -->|"users table and error messages"| n5
     classDef actor fill:#FFFFFF,stroke:#111827,stroke-width:1px,color:#111827
     classDef process fill:#EDEAFF,stroke:#2B00FF,stroke-width:1.5px,color:#111827
@@ -242,17 +245,26 @@ config:
 flowchart LR
     n1["Barnacle staff user"]
     subgraph z1["NEXT.JS APP SERVER (VERCEL OR LOCAL)"]
-        n2("Campaign editor")
-        n3[("Postgres campaigns")]
+        n2("Campaign sending")
+        n3("Campaign editor")
+        n4[("Postgres campaigns")]
     end
-    n4[["Database"]]
-    n5[["Database commands"]]
-    n2 -->|"campaign drafts"| n3
-    n2 -->|"campaign list, editor and live preview"| n1
-    n3 -->|"saved drafts"| n2
-    n4 -->|"2 flows"| n2
-    n5 -->|"table definition"| n3
-    n1 -->|"campaign forms, blocks, preview person"| n2
+    n5[["Database"]]
+    n6[["Database commands"]]
+    n7[["Gmail"]]
+    n2 -->|"send state, recipients, claims, schedule"| n4
+    n2 -->|"one personalised email per recipient"| n7
+    n2 -->|"send panel, report, status"| n1
+    n3 -->|"campaign drafts"| n4
+    n3 -->|"campaign list, editor and live preview"| n1
+    n4 -->|"draft, segment, recipient rows"| n2
+    n4 -->|"saved drafts"| n3
+    n5 -->|"2 flows"| n3
+    n7 -->|"15-minute run of due and running campaigns"| n2
+    n6 -->|"table definition"| n4
+    n5 -->|"segment recipients and merge values"| n2
+    n1 -->|"send, schedule, resume, test email requests"| n2
+    n1 -->|"campaign forms, blocks, preview person"| n3
     classDef actor fill:#FFFFFF,stroke:#111827,stroke-width:1px,color:#111827
     classDef process fill:#EDEAFF,stroke:#2B00FF,stroke-width:1.5px,color:#111827
     classDef store fill:#FAF6F1,stroke:#111827,stroke-width:1.5px,color:#111827
@@ -260,9 +272,9 @@ flowchart LR
     classDef group fill:#2B00FF,stroke:#2B00FF,color:#FFFFFF
     classDef stub fill:#FFFFFF,stroke:#2B00FF,stroke-width:1.5px,stroke-dasharray:5 4,color:#2B00FF
     class n1 actor
-    class n2 process
-    class n3 store
-    class n4,n5 stub
+    class n2,n3 process
+    class n4 store
+    class n5,n6,n7 stub
     style z1 fill:#F1EBE2,stroke:#CFC7BB,color:#5D6270
 ```
 
@@ -338,7 +350,7 @@ flowchart LR
     n14 -->|"fake users / table definitions"| n12
     n6 -->|"organisations and their people"| n19
     n7 -->|"2 flows"| n19
-    n7 -->|"visible person merge values for preview"| n13
+    n7 -->|"2 flows"| n13
     n7 -->|"visible people and deals for reach counts"| n20
     n18 -->|"imported activities"| n1
     n18 -->|"imported records"| n4
@@ -581,80 +593,85 @@ config:
 flowchart LR
     n1["Google Calendar API"]
     n2["Vercel cron and Google Pub/Sub"]
-    n3["Google OAuth and Gmail API"]
-    n4["Barnacle staff user"]
+    n3["Email recipient / mail app"]
+    n4["Google OAuth and Gmail API"]
+    n5["Barnacle staff user"]
     subgraph z1["NEXT.JS APP SERVER (VERCEL OR LOCAL)"]
-        n5("Google Calendar client")
-        n6[("Calendar event links")]
-        n7("Calendar sync and push receiver")
-        n8("Email attachment download")
-        n9("Email on the timeline")
-        n10("Google API client")
-        n11("Gmail connect and disconnect")
-        n12("Fetch past emails")
-        n13("Gmail send, reply and forward")
-        n14("Gmail sync and push receiver")
-        n15[("Gmail connections, threads, messages")]
+        n6("Google Calendar client")
+        n7[("Calendar event links")]
+        n8("Calendar sync and push receiver")
+        n9("Email attachment download")
+        n10("Email on the timeline")
+        n11("Google API client")
+        n12("Gmail connect and disconnect")
+        n13("Fetch past emails")
+        n14("Gmail send, reply and forward")
+        n15("Gmail sync and push receiver")
+        n16[("Gmail connections, threads, messages")]
     end
     subgraph z2["POSTGRES (SUPABASE OR LOCAL)"]
-        n16[("Email conversations and links")]
+        n17[("Email conversations and links")]
     end
     subgraph z3["SUPABASE STORAGE (THIRD PARTY)"]
-        n17["Supabase Storage"]
+        n18["Supabase Storage"]
     end
-    n18[["Database"]]
-    n19[["Database commands"]]
-    n20[["People and organisations"]]
-    n21[["Settings"]]
-    n20 -->|"activity changes to mirror"| n7
-    n1 -->|"events, sync tokens"| n5
-    n5 -->|"event and channel requests"| n1
-    n6 -->|"event links"| n7
-    n7 -->|"meetings and moves from Google"| n18
-    n7 -->|"event pull, push, watch calls"| n5
-    n7 -->|"event links and agreed bodies"| n6
-    n2 -->|"Calendar push notice"| n7
-    n2 -->|"push notice and 15-minute check"| n14
-    n8 -->|"attachment fetch from Gmail"| n10
-    n16 -->|"conversations and emails for timelines"| n9
-    n9 -->|"conversations, addresses, links"| n16
-    n9 -->|"Last contacted raised from emails"| n18
-    n21 -->|"GMAIL_TOKEN_KEY, Google settings"| n11
-    n3 -->|"tokens, profile, messages"| n10
-    n10 -->|"OAuth and Gmail requests"| n3
-    n11 -->|"consent, token, revoke calls"| n10
-    n11 -->|"refresh token sealed with AES-256-GCM"| n15
-    n12 -->|"thread list and metadata reads"| n10
-    n12 -->|"past conversations, fetch progress"| n15
-    n13 -->|"outgoing MIME message"| n10
-    n13 -->|"send ledger, upload rows, sent copy"| n15
-    n14 -->|"15-minute calendar check"| n7
-    n14 -->|"each stored email to process"| n9
-    n14 -->|"history and message reads"| n10
-    n14 -->|"15-minute past-fetch part"| n12
-    n14 -->|"copied threads and messages"| n15
-    n15 -->|"attachment names, mailbox token"| n8
-    n15 -->|"sealed token, fetch cursor"| n12
-    n15 -->|"sealed token"| n13
-    n15 -->|"sealed token, history id"| n14
-    n19 -->|"schema"| n16
-    n19 -->|"schema"| n15
-    n4 -->|"attachment download request"| n8
-    n4 -->|"link or unlink a record"| n9
-    n4 -->|"connect or disconnect Gmail"| n11
-    n4 -->|"email written from a record, attachments"| n13
-    n4 -->|"reply or forward of an email, attachments"| n13
-    n17 -->|"attachment bytes"| n13
+    n19[["Campaigns"]]
+    n20[["Database"]]
+    n21[["Database commands"]]
+    n22[["People and organisations"]]
+    n23[["Settings"]]
+    n22 -->|"activity changes to mirror"| n8
+    n1 -->|"events, sync tokens"| n6
+    n6 -->|"event and channel requests"| n1
+    n7 -->|"event links"| n8
+    n8 -->|"meetings and moves from Google"| n20
+    n8 -->|"event pull, push, watch calls"| n6
+    n8 -->|"event links and agreed bodies"| n7
+    n19 -->|"one personalised email per recipient"| n14
+    n2 -->|"Calendar push notice"| n8
+    n2 -->|"push notice and 15-minute check"| n15
+    n9 -->|"attachment fetch from Gmail"| n11
+    n17 -->|"conversations and emails for timelines"| n10
+    n10 -->|"conversations, addresses, links"| n17
+    n10 -->|"Last contacted raised from emails"| n20
+    n23 -->|"GMAIL_TOKEN_KEY, Google settings"| n12
+    n4 -->|"tokens, profile, messages"| n11
+    n11 -->|"OAuth and Gmail requests"| n4
+    n12 -->|"consent, token, revoke calls"| n11
+    n12 -->|"refresh token sealed with AES-256-GCM"| n16
+    n13 -->|"thread list and metadata reads"| n11
+    n13 -->|"past conversations, fetch progress"| n16
+    n14 -->|"campaign email with unsubscribe link"| n3
+    n14 -->|"outgoing MIME message"| n11
+    n14 -->|"send ledger, upload rows, sent copy"| n16
+    n15 -->|"15-minute calendar check"| n8
+    n15 -->|"15-minute run of due and running campaigns"| n19
+    n15 -->|"each stored email to process"| n10
+    n15 -->|"history and message reads"| n11
+    n15 -->|"15-minute past-fetch part"| n13
+    n15 -->|"copied threads and messages"| n16
+    n16 -->|"attachment names, mailbox token"| n9
+    n16 -->|"sealed token, fetch cursor"| n13
+    n16 -->|"sealed token"| n14
+    n16 -->|"sealed token, history id"| n15
+    n21 -->|"schema"| n17
+    n21 -->|"schema"| n16
+    n5 -->|"attachment download request"| n9
+    n5 -->|"link or unlink a record"| n10
+    n5 -->|"connect or disconnect Gmail"| n12
+    n5 -->|"email written from a record, attachments"| n14
+    n5 -->|"reply or forward of an email, attachments"| n14
+    n18 -->|"attachment bytes"| n14
     classDef actor fill:#FFFFFF,stroke:#111827,stroke-width:1px,color:#111827
     classDef process fill:#EDEAFF,stroke:#2B00FF,stroke-width:1.5px,color:#111827
     classDef store fill:#FAF6F1,stroke:#111827,stroke-width:1.5px,color:#111827
     classDef zone fill:#1A1A1A,stroke:#1A1A1A,color:#FFFFFF
     classDef group fill:#2B00FF,stroke:#2B00FF,color:#FFFFFF
     classDef stub fill:#FFFFFF,stroke:#2B00FF,stroke-width:1.5px,stroke-dasharray:5 4,color:#2B00FF
-    class n1,n2,n3,n4,n17 actor
-    class n5,n7,n8,n9,n10,n11,n12,n13,n14 process
-    class n6,n15,n16 store
-    class n18,n19,n20,n21 stub
+    class n1,n2,n3,n4,n5,n18 actor
+    class n6,n8,n9,n10,n11,n12,n13,n14,n15 process
+    class n7,n16,n17 store
+    class n19,n20,n21,n22,n23 stub
     style z1 fill:#F1EBE2,stroke:#CFC7BB,color:#5D6270
     style z2 fill:#F1EBE2,stroke:#CFC7BB,color:#5D6270
     style z3 fill:#FFFFFF,stroke:#B9B2A8,stroke-dasharray:4 4,color:#5D6270
@@ -1068,8 +1085,9 @@ flowchart LR
 | Google Calendar client | process | Gmail | Next.js app server (Vercel or local) | `src/server/calendar/calendar-api.ts` |
 | Calendar event links | store | Gmail | Next.js app server (Vercel or local) | `migrations/0019_calendar.sql` |
 | Calendar sync and push receiver | process | Gmail | Next.js app server (Vercel or local) | `src/app/calendar/push/route.ts`, `src/server/calendar/push.ts`, `src/server/calendar/soon.ts`, `src/server/calendar/sync.ts` |
+| Campaign sending | process | Campaigns | Next.js app server (Vercel or local) | `src/app/(app)/campaigns/CampaignSendRunner.tsx`, `src/server/campaigns/email.ts`, `src/server/campaigns/send-rules.ts`, `src/server/campaigns/sending.ts` |
 | Campaign editor | process | Campaigns | Next.js app server (Vercel or local) | `src/app/(app)/campaigns`, `src/server/campaigns/campaigns.ts`, `src/server/campaigns/preview.ts` |
-| Postgres campaigns | store | Campaigns | Next.js app server (Vercel or local) | `migrations/0015_campaigns.sql` |
+| Postgres campaigns | store | Campaigns | Next.js app server (Vercel or local) | `migrations/0015_campaigns.sql`, `migrations/0024_campaign_sending.sql`, `migrations/0025_campaign_not_ready.sql` |
 | Lead sources and labels admin | process | People and organisations | Next.js app server (Vercel or local) | `src/app/(app)/admin/lead-sources-and-labels`, `src/server/records/choices.ts` |
 | lead_sources and labels tables | store | Database | Postgres (Supabase or local) | `migrations/0002_people_organisations.sql` |
 | Vercel cron and Google Pub/Sub | actor |  |  |  |
@@ -1164,8 +1182,12 @@ flowchart LR
 | Calendar sync and push receiver | Postgres activities | meetings and moves from Google | `src/server/calendar/sync.ts` |
 | Calendar sync and push receiver | Google Calendar client | event pull, push, watch calls | `src/server/calendar/sync.ts` |
 | Calendar sync and push receiver | Calendar event links | event links and agreed bodies | `src/server/calendar/sync.ts` |
+| Campaign sending | Postgres campaigns | send state, recipients, claims, schedule | `migrations/0024_campaign_sending.sql`, `src/server/campaigns/sending.ts` |
+| Campaign sending | Gmail send, reply and forward | one personalised email per recipient | `src/server/campaigns/sending.ts`, `src/server/gmail/send.ts` |
+| Campaign sending | Barnacle staff user | send panel, report, status | `src/app/(app)/campaigns/CampaignReport.tsx` |
 | Campaign editor | Postgres campaigns | campaign drafts | `src/server/campaigns/campaigns.ts` |
 | Campaign editor | Barnacle staff user | campaign list, editor and live preview | `src/app/(app)/campaigns/page.tsx` |
+| Postgres campaigns | Campaign sending | draft, segment, recipient rows | `src/server/campaigns/sending.ts` |
 | Postgres campaigns | Campaign editor | saved drafts | `src/server/campaigns/campaigns.ts` |
 | Lead sources and labels admin | lead_sources and labels tables | lead source and label changes | `src/server/records/choices.ts` |
 | Lead sources and labels admin | Postgres deal labels and label links | label changes seen on deals | `src/server/records/choices.ts` |
@@ -1240,9 +1262,11 @@ flowchart LR
 | Gmail connect and disconnect | Gmail connections, threads, messages | refresh token sealed with AES-256-GCM | `src/server/crypto/seal.ts`, `src/server/gmail/connections.ts` |
 | Fetch past emails | Google API client | thread list and metadata reads | `src/server/gmail/google-api.ts`, `src/server/gmail/past.ts` |
 | Fetch past emails | Gmail connections, threads, messages | past conversations, fetch progress | `src/server/gmail/past.ts`, `src/server/gmail/sync.ts` |
+| Gmail send, reply and forward | Email recipient / mail app | campaign email with unsubscribe link | `src/server/gmail/send.ts` |
 | Gmail send, reply and forward | Google API client | outgoing MIME message | `src/server/gmail/send.ts` |
 | Gmail send, reply and forward | Gmail connections, threads, messages | send ledger, upload rows, sent copy | `migrations/0021_email_send.sql`, `src/server/emails/compose.ts` |
 | Gmail sync and push receiver | Calendar sync and push receiver | 15-minute calendar check | `src/server/gmail/sync.ts` |
+| Gmail sync and push receiver | Campaign sending | 15-minute run of due and running campaigns | `src/server/gmail/sync.ts` |
 | Gmail sync and push receiver | Email on the timeline | each stored email to process | `src/server/emails/process.ts`, `src/server/gmail/sync.ts` |
 | Gmail sync and push receiver | Google API client | history and message reads | `src/server/gmail/sync.ts` |
 | Gmail sync and push receiver | Fetch past emails | 15-minute past-fetch part | `src/server/gmail/past.ts` |
@@ -1301,6 +1325,7 @@ flowchart LR
 | People pages and actions | timeline_events table | ambassador and referrer events | `src/server/records/people.ts`, `src/server/records/referral-rules.ts` |
 | People pages and actions | timeline_events table | person timeline events | `src/server/records/timeline.ts` |
 | persons, emails, phones and person_labels tables | Ambassadors and referrals | visible ambassadors and referred people | `src/server/records/ambassadors.ts` |
+| persons, emails, phones and person_labels tables | Campaign sending | segment recipients and merge values | `src/server/segments/reach.ts` |
 | persons, emails, phones and person_labels tables | Campaign editor | visible person merge values for preview | `src/server/campaigns/preview.ts` |
 | persons, emails, phones and person_labels tables | People pages and actions | visible persons (private ones hidden) | `src/server/records/people.ts`, `src/server/records/visibility.ts` |
 | persons, emails, phones and person_labels tables | Saved segments and reach count | visible people and deals for reach counts | `src/server/segments/reach.ts` |
@@ -1363,6 +1388,7 @@ flowchart LR
 | Sign-in page | Barnacle staff user | sign-in form, error messages | `src/app/sign-in/page.tsx` |
 | Barnacle staff user | Activities (calls, meetings, tasks) | activity form, tick, delete | `src/app/(app)/activities/actions.ts` |
 | Barnacle staff user | Ambassadors and referrals | ambassador list and page requests | `src/app/(app)/ambassadors/page.tsx` |
+| Barnacle staff user | Campaign sending | send, schedule, resume, test email requests | `src/app/(app)/campaigns/actions.ts` |
 | Barnacle staff user | Campaign editor | campaign forms, blocks, preview person | `src/app/(app)/campaigns/actions.ts` |
 | Barnacle staff user | CSV import | CSV file in parts, column mapping, run request | `src/app/(app)/records/import/FileStep.tsx`, `src/app/(app)/records/import/actions.ts` |
 | Barnacle staff user | Deals board and deal pages | deal form fields, board drags | `src/app/(app)/deals/actions.ts` |

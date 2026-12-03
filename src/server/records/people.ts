@@ -410,6 +410,8 @@ export async function deletePerson(actorId: number, id: number): Promise<DeleteR
     // SF-109 FR-014: a private person's activities go with them; else those linked to nothing else.
     if (cur.private) await db`delete from activities where person_id = ${id}`;
     else await db`delete from activities where person_id = ${id} and deal_id is null and organisation_id is null`;
+    // SF-157: a campaign's recipient row stays (counts unchanged) without the address; person_id goes by "set null".
+    await db`update campaign_recipients set email = '' where person_id = ${id}`;
     const [row] = await db<{ name: string }[]>`delete from persons p where p.id = ${id} returning ${NAME()} as name`;
     return { status: "deleted" as const, name: row.name };
   });

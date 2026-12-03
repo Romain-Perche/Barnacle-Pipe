@@ -7,7 +7,7 @@
 // from the CRM's own data (no Gmail lookup); with a threadId the upload is multipart.
 import { sql } from "@/server/db";
 import { loadKey, markNeedsReconnect } from "@/server/gmail/connections";
-import { GoogleKeyRefused, GoogleUnavailable, refreshAccessToken, sendRawUpload } from "@/server/gmail/google-api";
+import { GmailSlowDown, GoogleKeyRefused, GoogleUnavailable, refreshAccessToken, sendRawUpload } from "@/server/gmail/google-api";
 import { buildMime, type MimeAttachment, type MimeInput, type MimeRecipient } from "@/server/gmail/rules";
 
 // users.messages.send mediaUpload.maxSize in the pinned gmail-api.json (35 MiB).
@@ -25,11 +25,27 @@ export class GmailNeedsReconnect extends Error {
     this.name = "GmailNeedsReconnect";
   }
 }
+// SF-157: what kind of failure it was, for campaign sending (send-rules.ts classifyFailure): Gmail refused this email
+// (a 4xx), asked to slow down for `seconds`, could not be reached (a 5xx: try again in 30 s), or the answer was lost
+// (network error or time-out: the email may have gone).
+export type UnavailableKind = "refused" | "slow_down" | "unreachable" | "unknown";
 export class GmailUnavailable extends Error {
-  constructor() {
+  constructor(
+    readonly kind: UnavailableKind = "unknown",
+    readonly seconds: number = 0,
+  ) {
     super("Gmail can't be used right now");
     this.name = "GmailUnavailable";
   }
+}
+
+export const UNREACHABLE_RETRY_SECONDS = 30;
+
+export function unavailableFrom(e: GoogleUnavailable): GmailUnavailable {
+  if (e instanceof GmailSlowDown) return new GmailUnavailable("slow_down", e.seconds);
+  if (typeof e.status === "number" && e.status >= 400 && e.status <= 499) return new GmailUnavailable("refused");
+  if (typeof e.status === "number" && e.status >= 500 && e.status <= 599) return new GmailUnavailable("unreachable", UNREACHABLE_RETRY_SECONDS);
+  return new GmailUnavailable("unknown");
 }
 
 export class GmailTooLarge extends Error {
@@ -43,6 +59,8 @@ export type SendInput = {
   to: MimeRecipient[]; cc?: MimeRecipient[]; bcc?: MimeRecipient[]; subject: string; text: string; html?: string | null; threadId?: string | null;
   fromName?: string | null; messageId?: string | null; attachments?: MimeAttachment[]; date?: Date;
   inReplyTo?: string | null; references?: string[];
+  // SF-157: campaign emails.
+  replyTo?: string | null; listUnsubscribe?: { url: string; post: string } | null;
 };
 
 export async function sendGmail(userId: number, input: SendInput): Promise<{ messageId: string; threadId: string }> {
@@ -54,7 +72,7 @@ export async function sendGmail(userId: number, input: SendInput): Promise<{ mes
   const base: MimeInput = {
     from: row.email, to: input.to, cc: input.cc, bcc: input.bcc, subject: input.subject, text: input.text, html: input.html,
     fromName: input.fromName, messageId: input.messageId, attachments: input.attachments, date: input.date ?? new Date(),
-    inReplyTo: input.inReplyTo, references: input.references,
+    inReplyTo: input.inReplyTo, references: input.references, replyTo: input.replyTo, listUnsubscribe: input.listUnsubscribe,
   };
   // BadHeader and GmailTooLarge before any Google call.
   const first = Buffer.from(buildMime(base), "utf8");
@@ -73,7 +91,7 @@ export async function sendGmail(userId: number, input: SendInput): Promise<{ mes
       await markNeedsReconnect(connectionId);
       throw new GmailNeedsReconnect();
     }
-    if (e instanceof GoogleUnavailable) throw new GmailUnavailable();
+    if (e instanceof GoogleUnavailable) throw unavailableFrom(e);
     throw e;
   }
 }

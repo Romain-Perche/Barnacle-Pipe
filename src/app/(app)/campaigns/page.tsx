@@ -1,6 +1,7 @@
 // The Campaigns page (SF-119 design A, contracts/routes.md § Pages): every draft of the team, most recently edited first,
 // in a table; [ NEW CAMPAIGN ] in the header. `?new=1` opens the "New campaign" box, `?delete=<id>` the delete
-// confirmation of that draft (an unknown id: no box). Nothing typed in the address is shown.
+// confirmation of that draft (an unknown id: no box). Nothing typed in the address is shown. SF-157: the Status of each
+// campaign (FR-013), [ RESUME ] on a stopped one for its sender, [ DELETE ] only for drafts and scheduled campaigns.
 import Link from "next/link";
 import { requireUser } from "@/server/auth/session";
 import { listCampaigns } from "@/server/campaigns/campaigns";
@@ -9,6 +10,7 @@ import { readFlash } from "@/server/records/flash";
 import { toId } from "@/server/records/rules";
 import { CampaignDeleteConfirm } from "./CampaignDeleteConfirm";
 import { NewCampaignBox } from "./NewCampaignBox";
+import { ResumeButton } from "./ResumeButton";
 import { duplicateCampaignAction } from "./actions";
 
 type Params = Record<string, string | string[] | undefined>;
@@ -22,11 +24,11 @@ function shortSubject(subject: string): string {
 }
 
 export default async function CampaignsPage({ searchParams }: { searchParams: Promise<Params> }) {
-  await requireUser();
+  const user = await requireUser();
   const params = await searchParams;
-  const [list, flash] = await Promise.all([listCampaigns(), readFlash(["campaign_deleted", "campaign_gone"])]);
+  const [list, flash] = await Promise.all([listCampaigns(user.id), readFlash(["campaign_deleted", "campaign_gone"])]);
   const deleteId = typeof params.delete === "string" ? toId(params.delete) : null;
-  const toDelete = deleteId === null ? undefined : list.find((c) => c.id === deleteId);
+  const toDelete = deleteId === null ? undefined : list.find((c) => c.id === deleteId && c.canDelete);
 
   return (
     <>
@@ -78,7 +80,8 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
                 </td>
                 <td>{shortSubject(c.subject)}</td>
                 <td>
-                  <span className="status">{messages.campaign_status_draft}</span>
+                  <span className="status">{c.state === "draft" ? messages.campaign_status_draft : c.status}</span>
+                  {c.canResume && <ResumeButton id={c.id} name={c.name} small />}
                 </td>
                 <td>{c.createdBy}</td>
                 <td>{c.lastEdited}</td>
@@ -89,9 +92,11 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
                       {messages.campaign_duplicate}
                     </button>
                   </form>
-                  <Link className="btn link red" href={`/campaigns?delete=${c.id}`} scroll={false} aria-label={`Delete ${c.name}`}>
-                    {messages.campaign_delete}
-                  </Link>
+                  {c.canDelete && (
+                    <Link className="btn link red" href={`/campaigns?delete=${c.id}`} scroll={false} aria-label={`Delete ${c.name}`}>
+                      {messages.campaign_delete}
+                    </Link>
+                  )}
                 </td>
               </tr>
             ))}

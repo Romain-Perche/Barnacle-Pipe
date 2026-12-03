@@ -141,6 +141,25 @@
   (`tests/integration/reply-send.test.ts`).
 - Supabase Postgres, SF-130: migration 0022 (`email_sends.reply_message_id`, `on delete set null`), checked on the real
   local PostgreSQL by `tests/integration/reply-migration.test.ts`; no fake.
+- Gmail API, SF-157 additions (campaign sending): `users.messages.send` through the simple media upload, one call per
+  recipient, in the same fake (`FakeGoogleMail`, `src/server/gmail/fake-gmail.ts`) and wrapper (`tests/fakes/gmail.ts`,
+  schema `gmail-api.json` at the commit below; the newest upstream file was identical on 2026-12-03). Reply-To,
+  List-Unsubscribe and List-Unsubscribe-Post are message headers, not API fields. New switches, copying Gmail's error shape
+  (`{ error: { code, message, errors: [{ message, domain, reason }], status } }`): `refuseRecipient(address, on, 400 | 503)`
+  (a send whose To holds the address answers `400 INVALID_ARGUMENT "Invalid To header"` reason `invalidArgument`, or `503
+  UNAVAILABLE` `backendError`), `refuseKeyAfterSends(email, n)` (after n more accepted sends the key is refused, as
+  `refuseKey`); `slowDown(seconds, calls)` now applies to the upload send too (429 `rateLimitExceeded` with Retry-After).
+  `sentMessages` adds `replyTo`, `listUnsubscribe`, `listUnsubscribePost` and `html` (the text/html leaf). Tested in
+  `tests/unit/gmail-fake-campaign.test.ts` (an undeclared `sendAsEmail` query parameter on the upload throws; the 400 /
+  503 answers; the key after n sends) and `tests/integration/campaign-*.test.ts`. `/dev/fake-gmail` shows each message's
+  Reply-To, List-Unsubscribe, List-Unsubscribe-Post and text part, and has "Refuse sends to address" and "Refuse the key
+  after n sends"; `/dev/fake-campaigns` puts n sent campaign emails in a user's last 24 hours, adds n "Fake Bulk Person"
+  people (label "Fake bulk") and runs campaign sending now.
+- Google OAuth 2.0 token endpoint, SF-157: unchanged fake (no public schema on GitHub; RFC 6749 §5.2): the refresh before
+  each campaign email; `refuseKeyAfterSends` makes it answer `invalid_grant`, which stops the campaign
+  (`tests/integration/campaign-failures.test.ts`).
+- Supabase Postgres, SF-157: migration 0024 (sending columns on `campaigns`, table `campaign_recipients`), on the real local
+  PostgreSQL 17 (no public schema on GitHub; no fake). Time is passed to the code as `now` in the tests.
 - Cloud Pub/Sub push (SF-118; Gmail's notices to `POST /gmail/push`): the same fake's `notice(email)` (a Google-signed
   OIDC token by the fake's RSA key, served at the certs URL) and `GmailFake.deliver(email)` (to `receiveGmailPush`, the
   route's own handler), every push body checked against `PubsubMessage` in the schema `pubsub-api.json` (`message`
@@ -847,13 +866,25 @@
     Round 2 (after fix round 1: US1 2 now expects "Email sent to ana@example.test."; US2 6 reads the page's "LAST CONTACTED"
     case-insensitively): same commands, fresh data; 48 of 48 pass. A re-run of US2 6 alone after part B fails on the time
     only (part B sends later emails to Ana): run it on fresh data.
-## Smoke checks
-1. npm run -s test:schemas >/dev/null && test -s .factory/schemas/oauth2-api.json && test -s .factory/schemas/storage_v0_openapi.json && test -s .factory/schemas/pipedrive_v2_openapi.json && test -s .factory/schemas/pipedrive_v1_openapi.yml && test -s .factory/schemas/pipedrive_v1_full_openapi.yml && test -s .factory/schemas/gmail-api.json && test -s .factory/schemas/pubsub-api.json && test -s .factory/schemas/calendar-api.json
-2. /usr/lib/postgresql/17/bin/pg_isready -h localhost -p 5432
-3. curl -fs -o /dev/null http://localhost:3000/sign-in
-4. test -s .factory/schemas/gmail-api.json && test -s .factory/schemas/pubsub-api.json
-5. test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/cron/gmail)" = 401
-
 ## SF-135 (docked email panel)
 - AI review scripts: `.factory/run/scenarios-sf135-{2,3,5,6}.js` (send, fold, leave guard, chips; reply/forward/conversation/narrow; archived, gmail states, drawer).
   Data: `psql crm_dev -f .factory/run/sf129-setup.sql`, `update persons set private=false where id=34`. Panel selector: `aside.emailpanel`.
+
+## SF-157 (campaign sending)
+- Setup: `bash .factory/run/start-app.sh` (:3000), `sudo apt-get install -y faketime`, `echo "@2026-12-03 12:00:00" > /tmp/ft-time && bash .factory/run/start-faketime-app.sh` (:3001,
+  the 15-minute check at a set time), then `rm -rf .fake-gmail && bash .factory/run/reset-db.sh && /usr/lib/postgresql/17/bin/psql -h localhost -U postgres -d crm_dev -qf .factory/run/sf157-setup.sql`
+  (psql is not on PATH). Helpers: `sf157-lib.js`, `sf157-ctl.ts` (reads and steers the fake Gmail: sent, refuseRecipient, refuseKeyAfterSends, slowDown).
+- Scripts in order on the same data (`NODE_PATH=/opt/playwright/node_modules node .factory/run/<file>`, `WS` set for captures):
+  `scenarios-sf157-a.js` (US1 1-4, 6, 9; US2 1-5), `-b.js` (US1 5, 7, 8, 10; US4 2-4; US5 1-5), `-c.js` (US3 1-7, needs :3001),
+  `-g.js` (US3 8, needs :3001; schedules "Sched T" for 4 Dec 09:30 and runs the check at 09:31 — keep it before 5 Dec 10:30, or
+  "Sched D" goes too and part F's US4 1 fails), `-e.js` (US6 1-5, US5 6; restarts :3000), `-f.js` (US4 1, 5). Parts D/D2/D3 are
+  edge cases only; B2 repeats B (its person-delete selector timed out on 2026-12-03). All 39 acceptance scenarios pass (third AI
+  review, after fix round 1, order A, B, C, G, E, F). Part C's "Edge case 8" line expects 3 emails for "Sched A" but gets 2:
+  US3 7 unsubscribes Fake Person Three before the same 09:00 check (script data, not an app fault).
+- "Before" shots on the base branch: `git worktree add /tmp/base origin/main`, `createdb crm_base`, `cd /tmp/base && npm ci` (a
+  symlinked node_modules breaks the Turbopack build), `PORT=3002 DATABASE_URL=postgres://postgres@localhost:5432/crm_base bash
+  .factory/run/start-app.sh` run FROM /tmp/base (the script builds the copy it lives in), then
+  `BASE=http://localhost:3002 node .factory/run/shots-before-sf157.js` (`sf127-lib.js` reads `BASE`). Never `pkill -f` a pattern
+  that is in your own command line (it kills the shell: exit 144); kill the pid from `ss -ltnp`.
+- `check-sf157-sched-unknown-tag.js` (after part C): the second AI review's finding (a scheduled campaign sent with `{{Bogus tag}}`);
+  fixed in fix round 1 (Stopped `not_ready`), now an acceptance scenario run by `-g.js`.

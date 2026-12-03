@@ -115,3 +115,22 @@ export async function toggleFakeUnreachable(form: FormData): Promise<void> {
   fake.setUnreachable(on);
   back(user, on ? "unreachable_on" : "unreachable_off");
 }
+
+// SF-157: Gmail refuses every email sent to an address (400), or can't take it right now (503); "off" lifts it.
+export async function refuseFakeRecipient(form: FormData): Promise<void> {
+  const user = guard(form);
+  const address = str(form, "address").toLowerCase();
+  if (!address) back(user, "no_address");
+  const how = str(form, "how");
+  fakeGmail().refuseRecipient(address, how !== "off", how === "503" ? 503 : 400);
+  back(user, how === "off" ? "recipient_ok" : "recipient_refused");
+}
+
+// SF-157: after n more accepted sends by the user, Google refuses their key (a campaign stops half-way).
+export async function refuseFakeKeyAfter(form: FormData): Promise<void> {
+  const user = guard(form);
+  if (!user) back(user, "no_user");
+  const n = Math.floor(Number(str(form, "n")));
+  fakeGmail().refuseKeyAfterSends(user, Number.isFinite(n) && n >= 1 ? n : 1);
+  back(user, "key_after");
+}

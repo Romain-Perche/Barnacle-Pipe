@@ -1,7 +1,7 @@
 // SF-127 AI review helpers (email on the timeline). Run scripts with NODE_PATH=/opt/playwright/node_modules.
 const { execFileSync } = require("child_process");
 const { chromium } = require("playwright");
-const BASE = "http://localhost:3000";
+const BASE = process.env.BASE || "http://localhost:3000";
 const DB = "crm_dev";
 const A = "ada@barnacle.ai", L = "linus@barnacle.ai", G = "grace@barnacle.ai";
 const q = (s) => execFileSync("/usr/lib/postgresql/17/bin/psql", ["-h", "localhost", "-U", "postgres", DB, "-AtF", "|", "-v", "ON_ERROR_STOP=1", "-c", s], { encoding: "utf8" }).trim();
