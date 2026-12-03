@@ -12,17 +12,21 @@ sources:
     resource: repo://src/server/campaigns/merge.ts
   - id: sf119-src-preview
     resource: repo://src/server/campaigns/preview.ts
+  - id: openwiki-source-a00f88344bc5a12ae63d0f5e
+    resource: repo://src/server/campaigns/send-rules.ts
+  - id: openwiki-source-be39fa3a6de390c5802d13d1
+    resource: repo://src/server/campaigns/sending.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-24T18:25:19.853Z
-generated: { by: "claude-code", at: "2026-11-24T18:25:19.853Z" }
+    at: 2026-12-03T12:32:04.016Z
+generated: { by: "claude-code", at: "2026-12-03T12:32:04.016Z" }
 ---
 
 # Campaigns (SF-119)
 
 A campaign is a draft email shared by the whole team: there is no private rule, every signed-in user sees every draft.
-Only drafts exist so far (`status` is `draft`); sending and recipients come later, and
-[Segments](segments.md) are the planned recipient choice. For how campaign data moves, see
+A draft can be sent through the sender's Gmail (SF-157) to the people of a saved [Segment](segments.md), now or at a
+scheduled time. For how campaign data moves, see
 [the data flow](../../dataflow/DATAFLOW.md).
 
 ## Pages
@@ -69,3 +73,25 @@ follow it; a deleted field's tags read as unknown.
 srcDoc>`; it never uses `dangerouslySetInnerHTML`. Merge values come from the person chosen in
 `PreviewPersonPicker.tsx`; nothing about that person is stored on the draft. `next.config.ts` raises the server action
 body limit to 4 MB for pasted HTML.
+
+## Sending (SF-157)
+
+Code in `src/server/campaigns/`: `send-rules.ts` (pure: the 1,000 emails per 24 hours `DAILY_LIMIT`, `sendProblems`,
+`parseSchedule` in UK time, future only, `statusLine`, `classifyFailure`), `email.ts` (the personalised email with a hidden
+preheader, the recipient's unsubscribe line and a text part), `sending.ts` and `report.ts`.
+
+- **UI:** `SendSection.tsx` ("// SEND" in the editor), `SendConfirm.tsx`, `CampaignReport.tsx` (a started campaign is a
+  read-only report, never saved or deleted), `CampaignSendRunner.tsx` (the sender's open page moves sending on) and
+  `ResumeButton.tsx`.
+- **Start:** the draft is checked (still empty, unknown tags, no segment); the campaign and the sender's `users` row are
+  locked; recipients come once from the segment (`reachedPeople`) into `campaign_recipients` (migration 0024). A scheduled
+  start checks the stored draft again; if it is no longer ready the campaign is Stopped `not_ready` and cannot be resumed
+  (migration 0025).
+- **Sending:** parts run under a lease. Each recipient is claimed in a committed transaction, checked again, then sent with
+  `sendGmail` outside any transaction. A stale claim shows "Failed - Not known whether it was sent". Failures are
+  classified as failed, retry or stop; a stopped campaign can be resumed. The 15-minute Gmail check (`runGmailCheck`)
+  starts due scheduled campaigns and runs the others; deactivating the sender stops their campaigns.
+- **Test email** goes to the sender only and has no unsubscribe effect.
+
+Dev pages `src/app/dev/fake-campaigns` need `isFakeAllowed()`. Data moves as drawn in
+[the data flow](../../dataflow/DATAFLOW.md).

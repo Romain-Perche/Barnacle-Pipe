@@ -44,11 +44,11 @@
       "completedRunId": "dd1e066c-66eb-4e38-9b8d-f3886222e6e3"
     },
     "/openwiki/features/campaigns.md": {
-      "gitHead": "ef8b0b14333581636a4bdf4429a47d48191412df",
-      "sourceFingerprint": "sha256:85b1c4ce9b7cdbff88a9f2960ba808bca0da1e714fdc2f442a110f786fe903b8",
-      "pageVersion": "sha256:4ed24f4248631c605878a257af5cae85f6498c36f062419b7c3f7d8a8bec0f6c",
+      "pageVersion": "sha256:8714fe10c850b4a61d8392f34eb96a1359fb89d5307e611df0bae7113084c555",
       "completedBy": "claude-code",
-      "completedRunId": "2a5b843d-b0bd-4313-87e9-e279a41ed369"
+      "completedRunId": "1eff83f9-62e4-475d-be73-ae8acf80ad54",
+      "gitHead": "eb8cbbe722938eeae5071a9e23870c7439aea257",
+      "sourceFingerprint": "sha256:05c55f12968863f83987fc21586e165b67b71d3302e9e69ce0780de414a59109"
     },
     "/openwiki/features/custom-fields.md": {
       "gitHead": "0039e8f7a615486f4528435f1d50dab6f52e1df9",
@@ -149,11 +149,11 @@
       "completedRunId": "a8c4062f-b1c1-42b9-95be-3db046a6ad9b"
     },
     "/openwiki/workflows/development-process.md": {
-      "gitHead": "e9e8ca8f5a4ce5db041edc1299c87c1a5f2eac56",
-      "sourceFingerprint": "sha256:b973f8f65aec4dd145ce294f9e440f08fdfb0be090347d3274ad96af5fd61dd5",
-      "pageVersion": "sha256:aaec827823be9318e3efe244f27977101400101a9e39bce1f19b79fe186054a7",
+      "pageVersion": "sha256:57885bbff7e6c8c16673a3d5598eae9089287f9df7e57cc8d2b13cb29bd69072",
       "completedBy": "claude-code",
-      "completedRunId": "a8c4062f-b1c1-42b9-95be-3db046a6ad9b"
+      "completedRunId": "a8c4062f-b1c1-42b9-95be-3db046a6ad9b",
+      "gitHead": "e9e8ca8f5a4ce5db041edc1299c87c1a5f2eac56",
+      "sourceFingerprint": "sha256:b973f8f65aec4dd145ce294f9e440f08fdfb0be090347d3274ad96af5fd61dd5"
     }
   }
 }
